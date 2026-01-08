@@ -1,0 +1,421 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------
+// 👤 USER & SETTINGS
+// ---------------------------------------------------------
+model User {
+  id       String @id @default(uuid())
+  email    String @unique
+  password String
+
+  settings UserSettings?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UserSettings {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  monthlyRevenueGoal Decimal @default(5000) @db.Decimal(10, 2)
+
+  taxRate Decimal @default(22.0) @db.Decimal(5, 2)
+
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------
+// 🤝 MODULE CRM
+// ---------------------------------------------------------
+model Client {
+  id     String       @id @default(uuid())
+  name   String
+  type   ClientType
+  status ClientStatus @default(LEAD)
+
+  email     String?
+  phone     String?
+  address   String?
+  vatNumber String?
+
+  externalLinks Json?
+
+  contacts  Contact[]
+  projects  Project[]
+  invoices  Invoice[]
+  contracts Contract[]
+  events    Event[]
+  notes     ClientNote[]
+  reminders Reminder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([type])
+}
+
+enum ClientType {
+  COMPANY
+  SCHOOL
+  INDIVIDUAL
+}
+
+enum ClientStatus {
+  LEAD
+  NEGOTIATION
+  ACTIVE
+  ARCHIVED
+}
+
+model Contact {
+  id    String  @id @default(uuid())
+  name  String
+  role  String?
+  email String?
+  phone String?
+
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clientId])
+}
+
+model ClientNote {
+  id       String @id @default(uuid())
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id])
+
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([clientId, createdAt])
+}
+
+model Reminder {
+  id       String  @id @default(uuid())
+  clientId String?
+  client   Client? @relation(fields: [clientId], references: [id])
+
+  title  String
+  dueAt  DateTime
+  isDone Boolean  @default(false)
+
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  invoiceId String?
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([dueAt, isDone])
+  @@index([clientId])
+}
+
+// ---------------------------------------------------------
+// 💻 MODULE PRODUCTION (Projets & Maintenance)
+// ---------------------------------------------------------
+model Project {
+  id          String        @id @default(uuid())
+  name        String
+  description String?
+  status      ProjectStatus @default(IN_PROGRESS)
+
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id])
+
+  tasks       Task[]
+  credentials Credential[]
+  expenses    Expense[]
+  events      Event[]
+  invoices    Invoice[]
+
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  reminders    Reminder[]
+  invoiceLines InvoiceLine[]
+
+  @@index([clientId])
+  @@index([status])
+}
+
+enum ProjectStatus {
+  TODO
+  IN_PROGRESS
+  VALIDATED
+  DELIVERED
+  MAINTENANCE
+}
+
+model Task {
+  id          String       @id @default(uuid())
+  title       String
+  description String?
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  dueDate     DateTime?
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id])
+
+  event Event?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId, status])
+  @@index([dueDate])
+  @@index([priority])
+}
+
+enum TaskStatus {
+  TODO
+  DOING
+  BLOCKED
+  DONE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Credential {
+  id             String  @id @default(uuid())
+  name           String
+  type           String
+  login          String?
+  encryptedValue String
+
+  encryptionMeta Json?
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------
+// 📅 MODULE AGENDA (Moteur de Temps)
+// ---------------------------------------------------------
+model Event {
+  id    String    @id @default(uuid())
+  title String
+  start DateTime
+  end   DateTime
+  type  EventType
+
+  source      EventSource @default(MANUAL)
+  externalId  String?
+  externalUrl String?
+
+  clientId String?
+  client   Client? @relation(fields: [clientId], references: [id])
+
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  taskId String? @unique
+  task   Task?   @relation(fields: [taskId], references: [id])
+
+  courseMaterialId String?
+  courseMaterial   CourseMaterial? @relation(fields: [courseMaterialId], references: [id])
+
+  courseMeta CourseEventMeta?
+
+  invoiceLinks InvoiceEvent[]
+
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  invoiceLines InvoiceLine[]
+
+  @@unique([source, externalId])
+  @@index([start])
+  @@index([end])
+  @@index([type])
+  @@index([clientId])
+  @@index([projectId])
+}
+
+enum EventType {
+  COURSE
+  DEV_SPRINT
+  MEETING
+  OTHER
+}
+
+enum EventSource {
+  MANUAL
+  GOOGLE
+  HYPERPLANNING
+}
+
+model CourseEventMeta {
+  eventId String @id
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  isSigned      Boolean @default(false)
+  materialsSent Boolean @default(false)
+  isBilled      Boolean @default(false)
+
+  room      String?
+  className String?
+  visioLink String?
+
+  updatedAt DateTime @updatedAt
+}
+
+model CourseMaterial {
+  id        String  @id @default(uuid())
+  name      String
+  slidesUrl String?
+  repoUrl   String?
+  exercises Json?
+
+  events Event[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}
+
+// ---------------------------------------------------------
+// 💸 MODULE FINANCE (Shine & Facturation)
+// ---------------------------------------------------------
+model Invoice {
+  id     String @id @default(uuid())
+  number String @unique
+
+  currency String @default("EUR")
+
+  amount Decimal @db.Decimal(12, 2)
+  vat    Decimal @db.Decimal(12, 2)
+  total  Decimal @db.Decimal(12, 2)
+
+  issuedAt DateTime @default(now())
+  dueDate  DateTime
+
+  paidAt DateTime?
+
+  status  InvoiceStatus @default(DRAFT)
+  shineId String?
+
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id])
+
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  lines  InvoiceLine[]
+  events InvoiceEvent[]
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  reminders Reminder[]
+
+  @@index([clientId])
+  @@index([projectId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model InvoiceLine {
+  id        String  @id @default(uuid())
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  label     String
+  quantity  Decimal  @db.Decimal(10, 2)
+  unit      String   @default("HOUR")
+  unitPrice Decimal  @db.Decimal(12, 2)
+  vatRate   Decimal? @db.Decimal(5, 2)
+  total     Decimal  @db.Decimal(12, 2)
+
+  eventId String?
+  event   Event?  @relation(fields: [eventId], references: [id])
+
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  @@index([invoiceId])
+  @@index([eventId])
+  @@index([projectId])
+}
+
+model InvoiceEvent {
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([invoiceId, eventId])
+  @@index([eventId])
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  description String
+  amount      Decimal  @db.Decimal(12, 2)
+  currency    String   @default("EUR")
+  date        DateTime
+  category    String
+
+  shineId String?
+
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([date])
+  @@index([projectId])
+  @@index([shineId])
+}
+
+// ---------------------------------------------------------
+// 📜 MODULE CONTRATS
+// ---------------------------------------------------------
+model Contract {
+  id        String    @id @default(uuid())
+  title     String
+  filePath  String
+  signedAt  DateTime?
+  expiresAt DateTime?
+
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clientId])
+  @@index([expiresAt])
+}
