@@ -1,5 +1,3 @@
-export interface IUser {
-  id: string;
-  email: string;
-  role: 'student' | 'mentor';
-}
+export * from './scalars';
+export * from './enums';
+export * from './dtos';
