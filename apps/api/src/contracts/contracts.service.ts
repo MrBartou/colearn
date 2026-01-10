@@ -4,18 +4,33 @@ import { ContractDto } from '@colearn/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { mapContract, toNullableDateValue } from '../mappers/shared-mappers';
 import {
+  buildPaginationMeta,
+  normalizePagination,
+  PaginatedResult,
+} from '../common/pagination';
+import {
   CreateContractRequestDto,
   UpdateContractRequestDto,
 } from '../dtos/contracts.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Injectable()
 export class ContractsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listContracts(): Promise<ContractDto[]> {
-    return this.prisma.contract
-      .findMany()
-      .then((contracts) => contracts.map(mapContract));
+  async listContracts(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<ContractDto>> {
+    const params = normalizePagination(pagination);
+    const [contracts, total] = await this.prisma.$transaction([
+      this.prisma.contract.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.contract.count(),
+    ]);
+
+    return {
+      items: contracts.map(mapContract),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getContract(id: string): Promise<ContractDto | null> {

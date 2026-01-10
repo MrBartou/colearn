@@ -6,21 +6,28 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ContractDto } from '@colearn/shared';
 import { ContractsService } from './contracts.service';
+import { ApiResponse, createResponse } from '../common/response';
 import {
   CreateContractRequestDto,
   UpdateContractRequestDto,
 } from '../dtos/contracts.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Controller('contracts')
 export class ContractsController {
   constructor(private readonly contractsService: ContractsService) {}
 
   @Get()
-  listContracts(): Promise<ContractDto[]> {
-    return this.contractsService.listContracts();
+  async listContracts(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<ContractDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.contractsService.listContracts(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get(':id')

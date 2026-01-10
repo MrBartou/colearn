@@ -25,6 +25,51 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Conventions API
+
+### Format de réponse
+
+Toutes les réponses HTTP sont enveloppées dans un objet standardisé :
+
+```json
+{
+  "data": {},
+  "meta": {},
+  "error": null
+}
+```
+
+- `data` contient la charge utile (ou `null` si rien à retourner).
+- `meta` contient des informations annexes (pagination, etc.).
+- `error` contient une description normalisée des erreurs (`null` en cas de succès).
+
+### Sérialisation des scalaires
+
+Les scalaires partagés utilisent les conventions suivantes :
+
+- `DateTimeString` : sérialisé au format ISO 8601 (`Date#toISOString()`).
+- `DecimalString` : sérialisé via `toString()` pour préserver la précision.
+
+Ces conversions sont centralisées dans `apps/api/src/common/serialization.ts` et utilisées par les mappers.
+
+### Pagination
+
+Les endpoints de liste acceptent des paramètres de requête basiques :
+
+- `page` (par défaut `1`)
+- `pageSize` (par défaut `20`, max `100`)
+
+Le bloc `meta.pagination` retourne :
+
+```json
+{
+  "page": 1,
+  "pageSize": 20,
+  "total": 0,
+  "totalPages": 0
+}
+```
+
 ## Project setup
 
 ```bash

@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import {
   ClientDto,
@@ -14,6 +15,7 @@ import {
   ReminderDto,
 } from '@colearn/shared';
 import { CrmService } from './crm.service';
+import { ApiResponse, createResponse } from '../common/response';
 import {
   CreateClientNoteRequestDto,
   CreateClientRequestDto,
@@ -24,14 +26,19 @@ import {
   UpdateContactRequestDto,
   UpdateReminderRequestDto,
 } from '../dtos/crm.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Controller('crm')
 export class CrmController {
   constructor(private readonly crmService: CrmService) {}
 
   @Get('clients')
-  listClients(): Promise<ClientDto[]> {
-    return this.crmService.listClients();
+  async listClients(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<ClientDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.crmService.listClients(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('clients/:id')
@@ -58,8 +65,12 @@ export class CrmController {
   }
 
   @Get('contacts')
-  listContacts(): Promise<ContactDto[]> {
-    return this.crmService.listContacts();
+  async listContacts(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<ContactDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.crmService.listContacts(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('contacts/:id')
@@ -86,8 +97,12 @@ export class CrmController {
   }
 
   @Get('client-notes')
-  listClientNotes(): Promise<ClientNoteDto[]> {
-    return this.crmService.listClientNotes();
+  async listClientNotes(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<ClientNoteDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.crmService.listClientNotes(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('client-notes/:id')
@@ -116,8 +131,12 @@ export class CrmController {
   }
 
   @Get('reminders')
-  listReminders(): Promise<ReminderDto[]> {
-    return this.crmService.listReminders();
+  async listReminders(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<ReminderDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.crmService.listReminders(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('reminders/:id')

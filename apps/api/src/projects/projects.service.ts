@@ -10,6 +10,11 @@ import {
   toNullableDateValue,
 } from '../mappers/shared-mappers';
 import {
+  buildPaginationMeta,
+  normalizePagination,
+  PaginatedResult,
+} from '../common/pagination';
+import {
   CreateCredentialRequestDto,
   CreateProjectRequestDto,
   CreateTaskRequestDto,
@@ -17,15 +22,25 @@ import {
   UpdateProjectRequestDto,
   UpdateTaskRequestDto,
 } from '../dtos/projects.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Injectable()
 export class ProjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listProjects(): Promise<ProjectDto[]> {
-    return this.prisma.project.findMany().then((projects) => {
-      return projects.map(mapProject);
-    });
+  async listProjects(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<ProjectDto>> {
+    const params = normalizePagination(pagination);
+    const [projects, total] = await this.prisma.$transaction([
+      this.prisma.project.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.project.count(),
+    ]);
+
+    return {
+      items: projects.map(mapProject),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getProject(id: string): Promise<ProjectDto | null> {
@@ -69,8 +84,19 @@ export class ProjectsService {
     return this.prisma.project.delete({ where: { id } }).then(mapProject);
   }
 
-  listTasks(): Promise<TaskDto[]> {
-    return this.prisma.task.findMany().then((tasks) => tasks.map(mapTask));
+  async listTasks(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<TaskDto>> {
+    const params = normalizePagination(pagination);
+    const [tasks, total] = await this.prisma.$transaction([
+      this.prisma.task.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.task.count(),
+    ]);
+
+    return {
+      items: tasks.map(mapTask),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getTask(id: string): Promise<TaskDto | null> {
@@ -115,10 +141,19 @@ export class ProjectsService {
     return this.prisma.task.delete({ where: { id } }).then(mapTask);
   }
 
-  listCredentials(): Promise<CredentialDto[]> {
-    return this.prisma.credential
-      .findMany()
-      .then((credentials) => credentials.map(mapCredential));
+  async listCredentials(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<CredentialDto>> {
+    const params = normalizePagination(pagination);
+    const [credentials, total] = await this.prisma.$transaction([
+      this.prisma.credential.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.credential.count(),
+    ]);
+
+    return {
+      items: credentials.map(mapCredential),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getCredential(id: string): Promise<CredentialDto | null> {

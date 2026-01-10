@@ -34,14 +34,11 @@ import {
   ReminderDto,
   TaskDto,
 } from '@colearn/shared';
-
-const toDateTimeString = (value: Date): string => value.toISOString();
-
-const toNullableDateTimeString = (value?: Date | null): string | null =>
-  value ? value.toISOString() : null;
-
-const toDecimalString = (value: Prisma.Decimal | number | string): string =>
-  value.toString();
+import {
+  serializeDateTime,
+  serializeDecimal,
+  serializeNullableDateTime,
+} from '../common/serialization';
 
 const toSharedJsonValue = (value: Prisma.JsonValue | null): JsonValue | null =>
   value as unknown as JsonValue | null;
@@ -56,8 +53,8 @@ export const mapClient = (client: Client): ClientDto => ({
   address: client.address,
   vatNumber: client.vatNumber,
   externalLinks: toSharedJsonValue(client.externalLinks),
-  createdAt: toDateTimeString(client.createdAt),
-  updatedAt: toDateTimeString(client.updatedAt),
+  createdAt: serializeDateTime(client.createdAt),
+  updatedAt: serializeDateTime(client.updatedAt),
 });
 
 export const mapContact = (contact: Contact): ContactDto => ({
@@ -67,27 +64,27 @@ export const mapContact = (contact: Contact): ContactDto => ({
   email: contact.email,
   phone: contact.phone,
   clientId: contact.clientId,
-  createdAt: toDateTimeString(contact.createdAt),
-  updatedAt: toDateTimeString(contact.updatedAt),
+  createdAt: serializeDateTime(contact.createdAt),
+  updatedAt: serializeDateTime(contact.updatedAt),
 });
 
 export const mapClientNote = (note: ClientNote): ClientNoteDto => ({
   id: note.id,
   clientId: note.clientId,
   content: note.content,
-  createdAt: toDateTimeString(note.createdAt),
+  createdAt: serializeDateTime(note.createdAt),
 });
 
 export const mapReminder = (reminder: Reminder): ReminderDto => ({
   id: reminder.id,
   clientId: reminder.clientId,
   title: reminder.title,
-  dueAt: toDateTimeString(reminder.dueAt),
+  dueAt: serializeDateTime(reminder.dueAt),
   isDone: reminder.isDone,
   projectId: reminder.projectId,
   invoiceId: reminder.invoiceId,
-  createdAt: toDateTimeString(reminder.createdAt),
-  updatedAt: toDateTimeString(reminder.updatedAt),
+  createdAt: serializeDateTime(reminder.createdAt),
+  updatedAt: serializeDateTime(reminder.updatedAt),
 });
 
 export const mapProject = (project: Project): ProjectDto => ({
@@ -96,8 +93,8 @@ export const mapProject = (project: Project): ProjectDto => ({
   description: project.description,
   status: project.status as ProjectDto['status'],
   clientId: project.clientId,
-  createdAt: toDateTimeString(project.createdAt),
-  updatedAt: toDateTimeString(project.updatedAt),
+  createdAt: serializeDateTime(project.createdAt),
+  updatedAt: serializeDateTime(project.updatedAt),
 });
 
 export const mapTask = (task: Task): TaskDto => ({
@@ -106,10 +103,10 @@ export const mapTask = (task: Task): TaskDto => ({
   description: task.description,
   status: task.status as TaskDto['status'],
   priority: task.priority as TaskDto['priority'],
-  dueDate: toNullableDateTimeString(task.dueDate),
+  dueDate: serializeNullableDateTime(task.dueDate),
   projectId: task.projectId,
-  createdAt: toDateTimeString(task.createdAt),
-  updatedAt: toDateTimeString(task.updatedAt),
+  createdAt: serializeDateTime(task.createdAt),
+  updatedAt: serializeDateTime(task.updatedAt),
 });
 
 export const mapCredential = (credential: Credential): CredentialDto => ({
@@ -120,15 +117,15 @@ export const mapCredential = (credential: Credential): CredentialDto => ({
   encryptedValue: credential.encryptedValue,
   encryptionMeta: toSharedJsonValue(credential.encryptionMeta),
   projectId: credential.projectId,
-  createdAt: toDateTimeString(credential.createdAt),
-  updatedAt: toDateTimeString(credential.updatedAt),
+  createdAt: serializeDateTime(credential.createdAt),
+  updatedAt: serializeDateTime(credential.updatedAt),
 });
 
 export const mapEvent = (event: Event): EventDto => ({
   id: event.id,
   title: event.title,
-  start: toDateTimeString(event.start),
-  end: toDateTimeString(event.end),
+  start: serializeDateTime(event.start),
+  end: serializeDateTime(event.end),
   type: event.type as EventDto['type'],
   source: event.source as EventDto['source'],
   externalId: event.externalId,
@@ -137,8 +134,8 @@ export const mapEvent = (event: Event): EventDto => ({
   projectId: event.projectId,
   taskId: event.taskId,
   courseMaterialId: event.courseMaterialId,
-  createdAt: toDateTimeString(event.createdAt),
-  updatedAt: toDateTimeString(event.updatedAt),
+  createdAt: serializeDateTime(event.createdAt),
+  updatedAt: serializeDateTime(event.updatedAt),
 });
 
 export const mapCourseMaterial = (
@@ -149,8 +146,8 @@ export const mapCourseMaterial = (
   slidesUrl: material.slidesUrl,
   repoUrl: material.repoUrl,
   exercises: toSharedJsonValue(material.exercises),
-  createdAt: toDateTimeString(material.createdAt),
-  updatedAt: toDateTimeString(material.updatedAt),
+  createdAt: serializeDateTime(material.createdAt),
+  updatedAt: serializeDateTime(material.updatedAt),
 });
 
 export const mapCourseEventMeta = (
@@ -163,36 +160,36 @@ export const mapCourseEventMeta = (
   room: meta.room,
   className: meta.className,
   visioLink: meta.visioLink,
-  updatedAt: toDateTimeString(meta.updatedAt),
+  updatedAt: serializeDateTime(meta.updatedAt),
 });
 
 export const mapInvoice = (invoice: Invoice): InvoiceDto => ({
   id: invoice.id,
   number: invoice.number,
   currency: invoice.currency,
-  amount: toDecimalString(invoice.amount),
-  vat: toDecimalString(invoice.vat),
-  total: toDecimalString(invoice.total),
-  issuedAt: toDateTimeString(invoice.issuedAt),
-  dueDate: toDateTimeString(invoice.dueDate),
-  paidAt: toNullableDateTimeString(invoice.paidAt),
+  amount: serializeDecimal(invoice.amount),
+  vat: serializeDecimal(invoice.vat),
+  total: serializeDecimal(invoice.total),
+  issuedAt: serializeDateTime(invoice.issuedAt),
+  dueDate: serializeDateTime(invoice.dueDate),
+  paidAt: serializeNullableDateTime(invoice.paidAt),
   status: invoice.status as InvoiceDto['status'],
   shineId: invoice.shineId,
   clientId: invoice.clientId,
   projectId: invoice.projectId,
-  createdAt: toDateTimeString(invoice.createdAt),
-  updatedAt: toDateTimeString(invoice.updatedAt),
+  createdAt: serializeDateTime(invoice.createdAt),
+  updatedAt: serializeDateTime(invoice.updatedAt),
 });
 
 export const mapInvoiceLine = (line: InvoiceLine): InvoiceLineDto => ({
   id: line.id,
   invoiceId: line.invoiceId,
   label: line.label,
-  quantity: toDecimalString(line.quantity),
+  quantity: serializeDecimal(line.quantity),
   unit: line.unit,
-  unitPrice: toDecimalString(line.unitPrice),
-  vatRate: line.vatRate ? toDecimalString(line.vatRate) : null,
-  total: toDecimalString(line.total),
+  unitPrice: serializeDecimal(line.unitPrice),
+  vatRate: line.vatRate ? serializeDecimal(line.vatRate) : null,
+  total: serializeDecimal(line.total),
   eventId: line.eventId,
   projectId: line.projectId,
 });
@@ -207,24 +204,24 @@ export const mapInvoiceEvent = (
 export const mapExpense = (expense: Expense): ExpenseDto => ({
   id: expense.id,
   description: expense.description,
-  amount: toDecimalString(expense.amount),
+  amount: serializeDecimal(expense.amount),
   currency: expense.currency,
-  date: toDateTimeString(expense.date),
+  date: serializeDateTime(expense.date),
   category: expense.category,
   shineId: expense.shineId,
   projectId: expense.projectId,
-  createdAt: toDateTimeString(expense.createdAt),
+  createdAt: serializeDateTime(expense.createdAt),
 });
 
 export const mapContract = (contract: Contract): ContractDto => ({
   id: contract.id,
   title: contract.title,
   filePath: contract.filePath,
-  signedAt: toNullableDateTimeString(contract.signedAt),
-  expiresAt: toNullableDateTimeString(contract.expiresAt),
+  signedAt: serializeNullableDateTime(contract.signedAt),
+  expiresAt: serializeNullableDateTime(contract.expiresAt),
   clientId: contract.clientId,
-  createdAt: toDateTimeString(contract.createdAt),
-  updatedAt: toDateTimeString(contract.updatedAt),
+  createdAt: serializeDateTime(contract.createdAt),
+  updatedAt: serializeDateTime(contract.updatedAt),
 });
 
 export const toDateValue = (value?: string): Date | undefined => {

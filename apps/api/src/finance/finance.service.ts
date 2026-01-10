@@ -16,6 +16,11 @@ import {
   toNullableDateValue,
 } from '../mappers/shared-mappers';
 import {
+  buildPaginationMeta,
+  normalizePagination,
+  PaginatedResult,
+} from '../common/pagination';
+import {
   CreateExpenseRequestDto,
   CreateInvoiceLineRequestDto,
   CreateInvoiceRequestDto,
@@ -24,15 +29,25 @@ import {
   UpdateInvoiceLineRequestDto,
   UpdateInvoiceRequestDto,
 } from '../dtos/finance.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Injectable()
 export class FinanceService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listInvoices(): Promise<InvoiceDto[]> {
-    return this.prisma.invoice.findMany().then((invoices) => {
-      return invoices.map(mapInvoice);
-    });
+  async listInvoices(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<InvoiceDto>> {
+    const params = normalizePagination(pagination);
+    const [invoices, total] = await this.prisma.$transaction([
+      this.prisma.invoice.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.invoice.count(),
+    ]);
+
+    return {
+      items: invoices.map(mapInvoice),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getInvoice(id: string): Promise<InvoiceDto | null> {
@@ -92,10 +107,22 @@ export class FinanceService {
     return this.prisma.invoice.delete({ where: { id } }).then(mapInvoice);
   }
 
-  listInvoiceLines(): Promise<InvoiceLineDto[]> {
-    return this.prisma.invoiceLine
-      .findMany()
-      .then((lines) => lines.map(mapInvoiceLine));
+  async listInvoiceLines(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<InvoiceLineDto>> {
+    const params = normalizePagination(pagination);
+    const [lines, total] = await this.prisma.$transaction([
+      this.prisma.invoiceLine.findMany({
+        skip: params.skip,
+        take: params.take,
+      }),
+      this.prisma.invoiceLine.count(),
+    ]);
+
+    return {
+      items: lines.map(mapInvoiceLine),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getInvoiceLine(id: string): Promise<InvoiceLineDto | null> {
@@ -161,10 +188,22 @@ export class FinanceService {
       .then(mapInvoiceLine);
   }
 
-  listInvoiceEvents(): Promise<InvoiceEventDto[]> {
-    return this.prisma.invoiceEvent
-      .findMany()
-      .then((events) => events.map(mapInvoiceEvent));
+  async listInvoiceEvents(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<InvoiceEventDto>> {
+    const params = normalizePagination(pagination);
+    const [events, total] = await this.prisma.$transaction([
+      this.prisma.invoiceEvent.findMany({
+        skip: params.skip,
+        take: params.take,
+      }),
+      this.prisma.invoiceEvent.count(),
+    ]);
+
+    return {
+      items: events.map(mapInvoiceEvent),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getInvoiceEvent(
@@ -228,10 +267,19 @@ export class FinanceService {
       .then(mapInvoiceEvent);
   }
 
-  listExpenses(): Promise<ExpenseDto[]> {
-    return this.prisma.expense.findMany().then((expenses) => {
-      return expenses.map(mapExpense);
-    });
+  async listExpenses(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<ExpenseDto>> {
+    const params = normalizePagination(pagination);
+    const [expenses, total] = await this.prisma.$transaction([
+      this.prisma.expense.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.expense.count(),
+    ]);
+
+    return {
+      items: expenses.map(mapExpense),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getExpense(id: string): Promise<ExpenseDto | null> {

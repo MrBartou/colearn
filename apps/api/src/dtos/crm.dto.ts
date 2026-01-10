@@ -1,4 +1,10 @@
-import { IsEnum, IsOptional, IsString, IsBoolean, IsDateString } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsBoolean,
+  IsDateString,
+} from 'class-validator';
 import { ClientStatus, ClientType } from '@colearn/shared';
 
 export class CreateClientRequestDto {

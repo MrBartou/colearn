@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import {
   CourseEventMetaDto,
@@ -13,6 +14,7 @@ import {
   EventDto,
 } from '@colearn/shared';
 import { AgendaService } from './agenda.service';
+import { ApiResponse, createResponse } from '../common/response';
 import {
   CreateCourseEventMetaRequestDto,
   CreateCourseMaterialRequestDto,
@@ -21,14 +23,19 @@ import {
   UpdateCourseMaterialRequestDto,
   UpdateEventRequestDto,
 } from '../dtos/agenda.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Controller('agenda')
 export class AgendaController {
   constructor(private readonly agendaService: AgendaService) {}
 
   @Get('events')
-  listEvents(): Promise<EventDto[]> {
-    return this.agendaService.listEvents();
+  async listEvents(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<EventDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.agendaService.listEvents(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('events/:id')
@@ -55,8 +62,12 @@ export class AgendaController {
   }
 
   @Get('course-materials')
-  listCourseMaterials(): Promise<CourseMaterialDto[]> {
-    return this.agendaService.listCourseMaterials();
+  async listCourseMaterials(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<CourseMaterialDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.agendaService.listCourseMaterials(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('course-materials/:id')
@@ -87,8 +98,12 @@ export class AgendaController {
   }
 
   @Get('course-event-metas')
-  listCourseEventMetas(): Promise<CourseEventMetaDto[]> {
-    return this.agendaService.listCourseEventMetas();
+  async listCourseEventMetas(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<CourseEventMetaDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.agendaService.listCourseEventMetas(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('course-event-metas/:eventId')

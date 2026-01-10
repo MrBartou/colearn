@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import {
   ExpenseDto,
@@ -14,6 +15,7 @@ import {
   InvoiceLineDto,
 } from '@colearn/shared';
 import { FinanceService } from './finance.service';
+import { ApiResponse, createResponse } from '../common/response';
 import {
   CreateExpenseRequestDto,
   CreateInvoiceEventRequestDto,
@@ -23,14 +25,19 @@ import {
   UpdateInvoiceLineRequestDto,
   UpdateInvoiceRequestDto,
 } from '../dtos/finance.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Controller('finance')
 export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 
   @Get('invoices')
-  listInvoices(): Promise<InvoiceDto[]> {
-    return this.financeService.listInvoices();
+  async listInvoices(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<InvoiceDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.financeService.listInvoices(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('invoices/:id')
@@ -57,8 +64,12 @@ export class FinanceController {
   }
 
   @Get('invoice-lines')
-  listInvoiceLines(): Promise<InvoiceLineDto[]> {
-    return this.financeService.listInvoiceLines();
+  async listInvoiceLines(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<InvoiceLineDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.financeService.listInvoiceLines(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('invoice-lines/:id')
@@ -87,8 +98,12 @@ export class FinanceController {
   }
 
   @Get('invoice-events')
-  listInvoiceEvents(): Promise<InvoiceEventDto[]> {
-    return this.financeService.listInvoiceEvents();
+  async listInvoiceEvents(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<InvoiceEventDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.financeService.listInvoiceEvents(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('invoice-events/:invoiceId/:eventId')
@@ -123,8 +138,12 @@ export class FinanceController {
   }
 
   @Get('expenses')
-  listExpenses(): Promise<ExpenseDto[]> {
-    return this.financeService.listExpenses();
+  async listExpenses(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<ExpenseDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.financeService.listExpenses(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('expenses/:id')

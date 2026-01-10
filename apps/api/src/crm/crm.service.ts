@@ -16,6 +16,11 @@ import {
   toJsonInput,
 } from '../mappers/shared-mappers';
 import {
+  buildPaginationMeta,
+  normalizePagination,
+  PaginatedResult,
+} from '../common/pagination';
+import {
   CreateClientNoteRequestDto,
   CreateClientRequestDto,
   CreateContactRequestDto,
@@ -25,15 +30,25 @@ import {
   UpdateContactRequestDto,
   UpdateReminderRequestDto,
 } from '../dtos/crm.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Injectable()
 export class CrmService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listClients(): Promise<ClientDto[]> {
-    return this.prisma.client.findMany().then((clients) => {
-      return clients.map(mapClient);
-    });
+  async listClients(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<ClientDto>> {
+    const params = normalizePagination(pagination);
+    const [clients, total] = await this.prisma.$transaction([
+      this.prisma.client.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.client.count(),
+    ]);
+
+    return {
+      items: clients.map(mapClient),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getClient(id: string): Promise<ClientDto | null> {
@@ -76,10 +91,19 @@ export class CrmService {
     return this.prisma.client.delete({ where: { id } }).then(mapClient);
   }
 
-  listContacts(): Promise<ContactDto[]> {
-    return this.prisma.contact.findMany().then((contacts) => {
-      return contacts.map(mapContact);
-    });
+  async listContacts(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<ContactDto>> {
+    const params = normalizePagination(pagination);
+    const [contacts, total] = await this.prisma.$transaction([
+      this.prisma.contact.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.contact.count(),
+    ]);
+
+    return {
+      items: contacts.map(mapContact),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getContact(id: string): Promise<ContactDto | null> {
@@ -119,10 +143,19 @@ export class CrmService {
     return this.prisma.contact.delete({ where: { id } }).then(mapContact);
   }
 
-  listClientNotes(): Promise<ClientNoteDto[]> {
-    return this.prisma.clientNote.findMany().then((notes) => {
-      return notes.map(mapClientNote);
-    });
+  async listClientNotes(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<ClientNoteDto>> {
+    const params = normalizePagination(pagination);
+    const [notes, total] = await this.prisma.$transaction([
+      this.prisma.clientNote.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.clientNote.count(),
+    ]);
+
+    return {
+      items: notes.map(mapClientNote),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getClientNote(id: string): Promise<ClientNoteDto | null> {
@@ -157,10 +190,19 @@ export class CrmService {
     return this.prisma.clientNote.delete({ where: { id } }).then(mapClientNote);
   }
 
-  listReminders(): Promise<ReminderDto[]> {
-    return this.prisma.reminder
-      .findMany()
-      .then((reminders) => reminders.map(mapReminder));
+  async listReminders(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<ReminderDto>> {
+    const params = normalizePagination(pagination);
+    const [reminders, total] = await this.prisma.$transaction([
+      this.prisma.reminder.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.reminder.count(),
+    ]);
+
+    return {
+      items: reminders.map(mapReminder),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getReminder(id: string): Promise<ReminderDto | null> {

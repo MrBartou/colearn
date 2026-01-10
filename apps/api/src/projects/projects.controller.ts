@@ -6,9 +6,11 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { CredentialDto, ProjectDto, TaskDto } from '@colearn/shared';
 import { ProjectsService } from './projects.service';
+import { ApiResponse, createResponse } from '../common/response';
 import {
   CreateCredentialRequestDto,
   CreateProjectRequestDto,
@@ -17,14 +19,19 @@ import {
   UpdateProjectRequestDto,
   UpdateTaskRequestDto,
 } from '../dtos/projects.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Controller('projects')
 export class ProjectsController {
   constructor(private readonly projectsService: ProjectsService) {}
 
   @Get('projects')
-  listProjects(): Promise<ProjectDto[]> {
-    return this.projectsService.listProjects();
+  async listProjects(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<ProjectDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.projectsService.listProjects(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('projects/:id')
@@ -51,8 +58,12 @@ export class ProjectsController {
   }
 
   @Get('tasks')
-  listTasks(): Promise<TaskDto[]> {
-    return this.projectsService.listTasks();
+  async listTasks(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<TaskDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.projectsService.listTasks(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('tasks/:id')
@@ -79,8 +90,12 @@ export class ProjectsController {
   }
 
   @Get('credentials')
-  listCredentials(): Promise<CredentialDto[]> {
-    return this.projectsService.listCredentials();
+  async listCredentials(
+    @Query() pagination: PaginationQueryDto,
+  ): Promise<ApiResponse<CredentialDto[]>> {
+    const { items, pagination: paginationMeta } =
+      await this.projectsService.listCredentials(pagination);
+    return createResponse(items, { pagination: paginationMeta });
   }
 
   @Get('credentials/:id')

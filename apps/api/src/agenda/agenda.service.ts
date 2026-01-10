@@ -14,6 +14,11 @@ import {
   toJsonInput,
 } from '../mappers/shared-mappers';
 import {
+  buildPaginationMeta,
+  normalizePagination,
+  PaginatedResult,
+} from '../common/pagination';
+import {
   CreateCourseEventMetaRequestDto,
   CreateCourseMaterialRequestDto,
   CreateEventRequestDto,
@@ -21,13 +26,25 @@ import {
   UpdateCourseMaterialRequestDto,
   UpdateEventRequestDto,
 } from '../dtos/agenda.dto';
+import { PaginationQueryDto } from '../dtos/pagination.dto';
 
 @Injectable()
 export class AgendaService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listEvents(): Promise<EventDto[]> {
-    return this.prisma.event.findMany().then((events) => events.map(mapEvent));
+  async listEvents(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<EventDto>> {
+    const params = normalizePagination(pagination);
+    const [events, total] = await this.prisma.$transaction([
+      this.prisma.event.findMany({ skip: params.skip, take: params.take }),
+      this.prisma.event.count(),
+    ]);
+
+    return {
+      items: events.map(mapEvent),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getEvent(id: string): Promise<EventDto | null> {
@@ -96,10 +113,22 @@ export class AgendaService {
     return this.prisma.event.delete({ where: { id } }).then(mapEvent);
   }
 
-  listCourseMaterials(): Promise<CourseMaterialDto[]> {
-    return this.prisma.courseMaterial
-      .findMany()
-      .then((materials) => materials.map(mapCourseMaterial));
+  async listCourseMaterials(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<CourseMaterialDto>> {
+    const params = normalizePagination(pagination);
+    const [materials, total] = await this.prisma.$transaction([
+      this.prisma.courseMaterial.findMany({
+        skip: params.skip,
+        take: params.take,
+      }),
+      this.prisma.courseMaterial.count(),
+    ]);
+
+    return {
+      items: materials.map(mapCourseMaterial),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getCourseMaterial(id: string): Promise<CourseMaterialDto | null> {
@@ -143,10 +172,22 @@ export class AgendaService {
       .then(mapCourseMaterial);
   }
 
-  listCourseEventMetas(): Promise<CourseEventMetaDto[]> {
-    return this.prisma.courseEventMeta
-      .findMany()
-      .then((metas) => metas.map(mapCourseEventMeta));
+  async listCourseEventMetas(
+    pagination: PaginationQueryDto,
+  ): Promise<PaginatedResult<CourseEventMetaDto>> {
+    const params = normalizePagination(pagination);
+    const [metas, total] = await this.prisma.$transaction([
+      this.prisma.courseEventMeta.findMany({
+        skip: params.skip,
+        take: params.take,
+      }),
+      this.prisma.courseEventMeta.count(),
+    ]);
+
+    return {
+      items: metas.map(mapCourseEventMeta),
+      pagination: buildPaginationMeta(params, total),
+    };
   }
 
   getCourseEventMeta(eventId: string): Promise<CourseEventMetaDto | null> {
