@@ -8,78 +8,86 @@ import {
   Put,
 } from '@nestjs/common';
 import {
-  Expense,
-  Invoice,
-  InvoiceEvent,
-  InvoiceLine,
-  Prisma,
-} from '@prisma/client';
+  ExpenseDto,
+  InvoiceDto,
+  InvoiceEventDto,
+  InvoiceLineDto,
+} from '@colearn/shared';
 import { FinanceService } from './finance.service';
+import {
+  CreateExpenseRequestDto,
+  CreateInvoiceEventRequestDto,
+  CreateInvoiceLineRequestDto,
+  CreateInvoiceRequestDto,
+  UpdateExpenseRequestDto,
+  UpdateInvoiceLineRequestDto,
+  UpdateInvoiceRequestDto,
+} from '../dtos/finance.dto';
 
 @Controller('finance')
 export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 
   @Get('invoices')
-  listInvoices(): Promise<Invoice[]> {
+  listInvoices(): Promise<InvoiceDto[]> {
     return this.financeService.listInvoices();
   }
 
   @Get('invoices/:id')
-  getInvoice(@Param('id') id: string): Promise<Invoice | null> {
+  getInvoice(@Param('id') id: string): Promise<InvoiceDto | null> {
     return this.financeService.getInvoice(id);
   }
 
   @Post('invoices')
-  createInvoice(@Body() data: Prisma.InvoiceCreateInput): Promise<Invoice> {
+  createInvoice(@Body() data: CreateInvoiceRequestDto): Promise<InvoiceDto> {
     return this.financeService.createInvoice(data);
   }
 
   @Put('invoices/:id')
   updateInvoice(
     @Param('id') id: string,
-    @Body() data: Prisma.InvoiceUpdateInput,
-  ): Promise<Invoice> {
+    @Body() data: UpdateInvoiceRequestDto,
+  ): Promise<InvoiceDto> {
     return this.financeService.updateInvoice(id, data);
   }
 
   @Delete('invoices/:id')
-  deleteInvoice(@Param('id') id: string): Promise<Invoice> {
+  deleteInvoice(@Param('id') id: string): Promise<InvoiceDto> {
     return this.financeService.deleteInvoice(id);
   }
 
   @Get('invoice-lines')
-  listInvoiceLines(): Promise<InvoiceLine[]> {
+  listInvoiceLines(): Promise<InvoiceLineDto[]> {
     return this.financeService.listInvoiceLines();
   }
 
   @Get('invoice-lines/:id')
-  getInvoiceLine(@Param('id') id: string): Promise<InvoiceLine | null> {
+  getInvoiceLine(@Param('id') id: string): Promise<InvoiceLineDto | null> {
     return this.financeService.getInvoiceLine(id);
   }
 
   @Post('invoice-lines')
   createInvoiceLine(
-    @Body() data: Prisma.InvoiceLineCreateInput,
-  ): Promise<InvoiceLine> {
+    @Body() data: CreateInvoiceLineRequestDto,
+  ): Promise<InvoiceLineDto> {
     return this.financeService.createInvoiceLine(data);
   }
 
   @Put('invoice-lines/:id')
   updateInvoiceLine(
     @Param('id') id: string,
-    @Body() data: Prisma.InvoiceLineUpdateInput,
-  ): Promise<InvoiceLine> {
+    @Body() data: UpdateInvoiceLineRequestDto,
+  ): Promise<InvoiceLineDto> {
     return this.financeService.updateInvoiceLine(id, data);
   }
 
   @Delete('invoice-lines/:id')
-  deleteInvoiceLine(@Param('id') id: string): Promise<InvoiceLine> {
+  deleteInvoiceLine(@Param('id') id: string): Promise<InvoiceLineDto> {
     return this.financeService.deleteInvoiceLine(id);
   }
 
   @Get('invoice-events')
-  listInvoiceEvents(): Promise<InvoiceEvent[]> {
+  listInvoiceEvents(): Promise<InvoiceEventDto[]> {
     return this.financeService.listInvoiceEvents();
   }
 
@@ -87,14 +95,14 @@ export class FinanceController {
   getInvoiceEvent(
     @Param('invoiceId') invoiceId: string,
     @Param('eventId') eventId: string,
-  ): Promise<InvoiceEvent | null> {
+  ): Promise<InvoiceEventDto | null> {
     return this.financeService.getInvoiceEvent(invoiceId, eventId);
   }
 
   @Post('invoice-events')
   createInvoiceEvent(
-    @Body() data: Prisma.InvoiceEventCreateInput,
-  ): Promise<InvoiceEvent> {
+    @Body() data: CreateInvoiceEventRequestDto,
+  ): Promise<InvoiceEventDto> {
     return this.financeService.createInvoiceEvent(data);
   }
 
@@ -102,44 +110,43 @@ export class FinanceController {
   updateInvoiceEvent(
     @Param('invoiceId') invoiceId: string,
     @Param('eventId') eventId: string,
-    @Body() data: Prisma.InvoiceEventUpdateInput,
-  ): Promise<InvoiceEvent> {
-    return this.financeService.updateInvoiceEvent(invoiceId, eventId, data);
+  ): Promise<InvoiceEventDto> {
+    return this.financeService.updateInvoiceEvent(invoiceId, eventId);
   }
 
   @Delete('invoice-events/:invoiceId/:eventId')
   deleteInvoiceEvent(
     @Param('invoiceId') invoiceId: string,
     @Param('eventId') eventId: string,
-  ): Promise<InvoiceEvent> {
+  ): Promise<InvoiceEventDto> {
     return this.financeService.deleteInvoiceEvent(invoiceId, eventId);
   }
 
   @Get('expenses')
-  listExpenses(): Promise<Expense[]> {
+  listExpenses(): Promise<ExpenseDto[]> {
     return this.financeService.listExpenses();
   }
 
   @Get('expenses/:id')
-  getExpense(@Param('id') id: string): Promise<Expense | null> {
+  getExpense(@Param('id') id: string): Promise<ExpenseDto | null> {
     return this.financeService.getExpense(id);
   }
 
   @Post('expenses')
-  createExpense(@Body() data: Prisma.ExpenseCreateInput): Promise<Expense> {
+  createExpense(@Body() data: CreateExpenseRequestDto): Promise<ExpenseDto> {
     return this.financeService.createExpense(data);
   }
 
   @Put('expenses/:id')
   updateExpense(
     @Param('id') id: string,
-    @Body() data: Prisma.ExpenseUpdateInput,
-  ): Promise<Expense> {
+    @Body() data: UpdateExpenseRequestDto,
+  ): Promise<ExpenseDto> {
     return this.financeService.updateExpense(id, data);
   }
 
   @Delete('expenses/:id')
-  deleteExpense(@Param('id') id: string): Promise<Expense> {
+  deleteExpense(@Param('id') id: string): Promise<ExpenseDto> {
     return this.financeService.deleteExpense(id);
   }
 }

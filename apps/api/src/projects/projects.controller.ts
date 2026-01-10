@@ -7,96 +7,104 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { Credential, Prisma, Project, Task } from '@prisma/client';
+import { CredentialDto, ProjectDto, TaskDto } from '@colearn/shared';
 import { ProjectsService } from './projects.service';
+import {
+  CreateCredentialRequestDto,
+  CreateProjectRequestDto,
+  CreateTaskRequestDto,
+  UpdateCredentialRequestDto,
+  UpdateProjectRequestDto,
+  UpdateTaskRequestDto,
+} from '../dtos/projects.dto';
 
 @Controller('projects')
 export class ProjectsController {
   constructor(private readonly projectsService: ProjectsService) {}
 
   @Get('projects')
-  listProjects(): Promise<Project[]> {
+  listProjects(): Promise<ProjectDto[]> {
     return this.projectsService.listProjects();
   }
 
   @Get('projects/:id')
-  getProject(@Param('id') id: string): Promise<Project | null> {
+  getProject(@Param('id') id: string): Promise<ProjectDto | null> {
     return this.projectsService.getProject(id);
   }
 
   @Post('projects')
-  createProject(@Body() data: Prisma.ProjectCreateInput): Promise<Project> {
+  createProject(@Body() data: CreateProjectRequestDto): Promise<ProjectDto> {
     return this.projectsService.createProject(data);
   }
 
   @Put('projects/:id')
   updateProject(
     @Param('id') id: string,
-    @Body() data: Prisma.ProjectUpdateInput,
-  ): Promise<Project> {
+    @Body() data: UpdateProjectRequestDto,
+  ): Promise<ProjectDto> {
     return this.projectsService.updateProject(id, data);
   }
 
   @Delete('projects/:id')
-  deleteProject(@Param('id') id: string): Promise<Project> {
+  deleteProject(@Param('id') id: string): Promise<ProjectDto> {
     return this.projectsService.deleteProject(id);
   }
 
   @Get('tasks')
-  listTasks(): Promise<Task[]> {
+  listTasks(): Promise<TaskDto[]> {
     return this.projectsService.listTasks();
   }
 
   @Get('tasks/:id')
-  getTask(@Param('id') id: string): Promise<Task | null> {
+  getTask(@Param('id') id: string): Promise<TaskDto | null> {
     return this.projectsService.getTask(id);
   }
 
   @Post('tasks')
-  createTask(@Body() data: Prisma.TaskCreateInput): Promise<Task> {
+  createTask(@Body() data: CreateTaskRequestDto): Promise<TaskDto> {
     return this.projectsService.createTask(data);
   }
 
   @Put('tasks/:id')
   updateTask(
     @Param('id') id: string,
-    @Body() data: Prisma.TaskUpdateInput,
-  ): Promise<Task> {
+    @Body() data: UpdateTaskRequestDto,
+  ): Promise<TaskDto> {
     return this.projectsService.updateTask(id, data);
   }
 
   @Delete('tasks/:id')
-  deleteTask(@Param('id') id: string): Promise<Task> {
+  deleteTask(@Param('id') id: string): Promise<TaskDto> {
     return this.projectsService.deleteTask(id);
   }
 
   @Get('credentials')
-  listCredentials(): Promise<Credential[]> {
+  listCredentials(): Promise<CredentialDto[]> {
     return this.projectsService.listCredentials();
   }
 
   @Get('credentials/:id')
-  getCredential(@Param('id') id: string): Promise<Credential | null> {
+  getCredential(@Param('id') id: string): Promise<CredentialDto | null> {
     return this.projectsService.getCredential(id);
   }
 
   @Post('credentials')
   createCredential(
-    @Body() data: Prisma.CredentialCreateInput,
-  ): Promise<Credential> {
+    @Body() data: CreateCredentialRequestDto,
+  ): Promise<CredentialDto> {
     return this.projectsService.createCredential(data);
   }
 
   @Put('credentials/:id')
   updateCredential(
     @Param('id') id: string,
-    @Body() data: Prisma.CredentialUpdateInput,
-  ): Promise<Credential> {
+    @Body() data: UpdateCredentialRequestDto,
+  ): Promise<CredentialDto> {
     return this.projectsService.updateCredential(id, data);
   }
 
   @Delete('credentials/:id')
-  deleteCredential(@Param('id') id: string): Promise<Credential> {
+  deleteCredential(@Param('id') id: string): Promise<CredentialDto> {
     return this.projectsService.deleteCredential(id);
   }
 }

@@ -1,78 +1,197 @@
 import { Injectable } from '@nestjs/common';
-import { CourseEventMeta, CourseMaterial, Event, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import {
+  CourseEventMetaDto,
+  CourseMaterialDto,
+  EventDto,
+} from '@colearn/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  mapCourseEventMeta,
+  mapCourseMaterial,
+  mapEvent,
+  toDateValue,
+  toJsonInput,
+} from '../mappers/shared-mappers';
+import {
+  CreateCourseEventMetaRequestDto,
+  CreateCourseMaterialRequestDto,
+  CreateEventRequestDto,
+  UpdateCourseEventMetaRequestDto,
+  UpdateCourseMaterialRequestDto,
+  UpdateEventRequestDto,
+} from '../dtos/agenda.dto';
 
 @Injectable()
 export class AgendaService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listEvents(): Promise<Event[]> {
-    return this.prisma.event.findMany();
+  listEvents(): Promise<EventDto[]> {
+    return this.prisma.event.findMany().then((events) => events.map(mapEvent));
   }
 
-  getEvent(id: string): Promise<Event | null> {
-    return this.prisma.event.findUnique({ where: { id } });
+  getEvent(id: string): Promise<EventDto | null> {
+    return this.prisma.event
+      .findUnique({ where: { id } })
+      .then((event) => (event ? mapEvent(event) : null));
   }
 
-  createEvent(data: Prisma.EventCreateInput): Promise<Event> {
-    return this.prisma.event.create({ data });
+  createEvent(data: CreateEventRequestDto): Promise<EventDto> {
+    const prismaData: Prisma.EventCreateInput = {
+      title: data.title,
+      start: new Date(data.start),
+      end: new Date(data.end),
+      type: data.type,
+      source: data.source,
+      externalId: data.externalId,
+      externalUrl: data.externalUrl,
+      ...(data.clientId ? { client: { connect: { id: data.clientId } } } : {}),
+      ...(data.projectId
+        ? { project: { connect: { id: data.projectId } } }
+        : {}),
+      ...(data.taskId ? { task: { connect: { id: data.taskId } } } : {}),
+      ...(data.courseMaterialId
+        ? { courseMaterial: { connect: { id: data.courseMaterialId } } }
+        : {}),
+    };
+    return this.prisma.event.create({ data: prismaData }).then(mapEvent);
   }
 
-  updateEvent(id: string, data: Prisma.EventUpdateInput): Promise<Event> {
-    return this.prisma.event.update({ where: { id }, data });
+  updateEvent(id: string, data: UpdateEventRequestDto): Promise<EventDto> {
+    const prismaData: Prisma.EventUpdateInput = {
+      title: data.title,
+      start: toDateValue(data.start),
+      end: toDateValue(data.end),
+      type: data.type,
+      source: data.source,
+      externalId: data.externalId,
+      externalUrl: data.externalUrl,
+      ...(data.clientId === null
+        ? { client: { disconnect: true } }
+        : data.clientId
+          ? { client: { connect: { id: data.clientId } } }
+          : {}),
+      ...(data.projectId === null
+        ? { project: { disconnect: true } }
+        : data.projectId
+          ? { project: { connect: { id: data.projectId } } }
+          : {}),
+      ...(data.taskId === null
+        ? { task: { disconnect: true } }
+        : data.taskId
+          ? { task: { connect: { id: data.taskId } } }
+          : {}),
+      ...(data.courseMaterialId === null
+        ? { courseMaterial: { disconnect: true } }
+        : data.courseMaterialId
+          ? { courseMaterial: { connect: { id: data.courseMaterialId } } }
+          : {}),
+    };
+    return this.prisma.event
+      .update({ where: { id }, data: prismaData })
+      .then(mapEvent);
   }
 
-  deleteEvent(id: string): Promise<Event> {
-    return this.prisma.event.delete({ where: { id } });
+  deleteEvent(id: string): Promise<EventDto> {
+    return this.prisma.event.delete({ where: { id } }).then(mapEvent);
   }
 
-  listCourseMaterials(): Promise<CourseMaterial[]> {
-    return this.prisma.courseMaterial.findMany();
+  listCourseMaterials(): Promise<CourseMaterialDto[]> {
+    return this.prisma.courseMaterial
+      .findMany()
+      .then((materials) => materials.map(mapCourseMaterial));
   }
 
-  getCourseMaterial(id: string): Promise<CourseMaterial | null> {
-    return this.prisma.courseMaterial.findUnique({ where: { id } });
+  getCourseMaterial(id: string): Promise<CourseMaterialDto | null> {
+    return this.prisma.courseMaterial
+      .findUnique({ where: { id } })
+      .then((material) => (material ? mapCourseMaterial(material) : null));
   }
 
   createCourseMaterial(
-    data: Prisma.CourseMaterialCreateInput,
-  ): Promise<CourseMaterial> {
-    return this.prisma.courseMaterial.create({ data });
+    data: CreateCourseMaterialRequestDto,
+  ): Promise<CourseMaterialDto> {
+    const prismaData: Prisma.CourseMaterialCreateInput = {
+      name: data.name,
+      slidesUrl: data.slidesUrl,
+      repoUrl: data.repoUrl,
+      exercises: toJsonInput(data.exercises),
+    };
+    return this.prisma.courseMaterial
+      .create({ data: prismaData })
+      .then(mapCourseMaterial);
   }
 
   updateCourseMaterial(
     id: string,
-    data: Prisma.CourseMaterialUpdateInput,
-  ): Promise<CourseMaterial> {
-    return this.prisma.courseMaterial.update({ where: { id }, data });
+    data: UpdateCourseMaterialRequestDto,
+  ): Promise<CourseMaterialDto> {
+    const prismaData: Prisma.CourseMaterialUpdateInput = {
+      name: data.name,
+      slidesUrl: data.slidesUrl,
+      repoUrl: data.repoUrl,
+      exercises: toJsonInput(data.exercises),
+    };
+    return this.prisma.courseMaterial
+      .update({ where: { id }, data: prismaData })
+      .then(mapCourseMaterial);
   }
 
-  deleteCourseMaterial(id: string): Promise<CourseMaterial> {
-    return this.prisma.courseMaterial.delete({ where: { id } });
+  deleteCourseMaterial(id: string): Promise<CourseMaterialDto> {
+    return this.prisma.courseMaterial
+      .delete({ where: { id } })
+      .then(mapCourseMaterial);
   }
 
-  listCourseEventMetas(): Promise<CourseEventMeta[]> {
-    return this.prisma.courseEventMeta.findMany();
+  listCourseEventMetas(): Promise<CourseEventMetaDto[]> {
+    return this.prisma.courseEventMeta
+      .findMany()
+      .then((metas) => metas.map(mapCourseEventMeta));
   }
 
-  getCourseEventMeta(eventId: string): Promise<CourseEventMeta | null> {
-    return this.prisma.courseEventMeta.findUnique({ where: { eventId } });
+  getCourseEventMeta(eventId: string): Promise<CourseEventMetaDto | null> {
+    return this.prisma.courseEventMeta
+      .findUnique({ where: { eventId } })
+      .then((meta) => (meta ? mapCourseEventMeta(meta) : null));
   }
 
   createCourseEventMeta(
-    data: Prisma.CourseEventMetaCreateInput,
-  ): Promise<CourseEventMeta> {
-    return this.prisma.courseEventMeta.create({ data });
+    data: CreateCourseEventMetaRequestDto,
+  ): Promise<CourseEventMetaDto> {
+    const prismaData: Prisma.CourseEventMetaCreateInput = {
+      event: { connect: { id: data.eventId } },
+      isSigned: data.isSigned,
+      materialsSent: data.materialsSent,
+      isBilled: data.isBilled,
+      room: data.room,
+      className: data.className,
+      visioLink: data.visioLink,
+    };
+    return this.prisma.courseEventMeta
+      .create({ data: prismaData })
+      .then(mapCourseEventMeta);
   }
 
   updateCourseEventMeta(
     eventId: string,
-    data: Prisma.CourseEventMetaUpdateInput,
-  ): Promise<CourseEventMeta> {
-    return this.prisma.courseEventMeta.update({ where: { eventId }, data });
+    data: UpdateCourseEventMetaRequestDto,
+  ): Promise<CourseEventMetaDto> {
+    const prismaData: Prisma.CourseEventMetaUpdateInput = {
+      isSigned: data.isSigned,
+      materialsSent: data.materialsSent,
+      isBilled: data.isBilled,
+      room: data.room,
+      className: data.className,
+      visioLink: data.visioLink,
+    };
+    return this.prisma.courseEventMeta
+      .update({ where: { eventId }, data: prismaData })
+      .then(mapCourseEventMeta);
   }
 
-  deleteCourseEventMeta(eventId: string): Promise<CourseEventMeta> {
-    return this.prisma.courseEventMeta.delete({ where: { eventId } });
+  deleteCourseEventMeta(eventId: string): Promise<CourseEventMetaDto> {
+    return this.prisma.courseEventMeta
+      .delete({ where: { eventId } })
+      .then(mapCourseEventMeta);
   }
 }

@@ -1,0 +1,3030 @@
+diff --git a/apps/api/package.json b/apps/api/package.json
+index ca9fcfa5f96c6ab8b1cb275c0c3b3eca97d451ed..fac80ac2b9cadf75015a8f658ff5e53cdd3d2a74 100644
+--- a/apps/api/package.json
++++ b/apps/api/package.json
+@@ -5,50 +5,52 @@
+   "author": "",
+   "private": true,
+   "license": "UNLICENSED",
+   "scripts": {
+     "build": "nest build",
+     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+     "start": "nest start",
+     "start:dev": "nest start --watch",
+     "start:debug": "nest start --debug --watch",
+     "start:prod": "node dist/main",
+     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+     "test": "jest",
+     "test:watch": "jest --watch",
+     "test:cov": "jest --coverage",
+     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+     "test:e2e": "jest --config ./test/jest-e2e.json"
+   },
+   "dependencies": {
+     "@colearn/shared": "workspace:^",
+     "@nestjs/common": "^11.0.1",
+     "@nestjs/core": "^11.0.1",
+     "@nestjs/platform-express": "^11.0.1",
+     "@prisma/adapter-pg": "^7.2.0",
+     "@prisma/client": "^7.2.0",
+     "bcrypt": "^6.0.0",
++    "class-transformer": "^0.5.1",
++    "class-validator": "^0.14.1",
+     "pg": "^8.16.3",
+     "reflect-metadata": "^0.2.2",
+     "rxjs": "^7.8.1"
+   },
+   "devDependencies": {
+     "@eslint/eslintrc": "^3.2.0",
+     "@eslint/js": "^9.18.0",
+     "@nestjs/cli": "^11.0.0",
+     "@nestjs/schematics": "^11.0.0",
+     "@nestjs/testing": "^11.0.1",
+     "@types/bcrypt": "^6.0.0",
+     "@types/express": "^5.0.0",
+     "@types/jest": "^30.0.0",
+     "@types/node": "^22.10.7",
+     "@types/pg": "^8.16.0",
+     "@types/supertest": "^6.0.2",
+     "dotenv": "^17.2.3",
+     "eslint": "^9.18.0",
+     "eslint-config-prettier": "^10.0.1",
+     "eslint-plugin-prettier": "^5.2.2",
+     "globals": "^16.0.0",
+     "jest": "^30.0.0",
+     "prettier": "^3.4.2",
+     "prisma": "^7.2.0",
+     "source-map-support": "^0.5.21",
+diff --git a/apps/api/src/agenda/agenda.controller.ts b/apps/api/src/agenda/agenda.controller.ts
+index f2d9e695ac43fbc50867f7da7b221a23ff0ecf2e..77dfccd825154dc6a0f2575c44ab9d9669db810d 100644
+--- a/apps/api/src/agenda/agenda.controller.ts
++++ b/apps/api/src/agenda/agenda.controller.ts
+@@ -1,108 +1,114 @@
++import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
+ import {
+-  Body,
+-  Controller,
+-  Delete,
+-  Get,
+-  Param,
+-  Post,
+-  Put,
+-} from '@nestjs/common';
+-import { CourseEventMeta, CourseMaterial, Event, Prisma } from '@prisma/client';
++  CourseEventMetaDto,
++  CourseMaterialDto,
++  EventDto,
++} from '@colearn/shared';
+ import { AgendaService } from './agenda.service';
++import {
++  CreateCourseEventMetaRequestDto,
++  CreateCourseMaterialRequestDto,
++  CreateEventRequestDto,
++  UpdateCourseEventMetaRequestDto,
++  UpdateCourseMaterialRequestDto,
++  UpdateEventRequestDto,
++} from '../dtos/agenda.dto';
+ 
+ @Controller('agenda')
+ export class AgendaController {
+   constructor(private readonly agendaService: AgendaService) {}
+ 
+   @Get('events')
+-  listEvents(): Promise<Event[]> {
++  listEvents(): Promise<EventDto[]> {
+     return this.agendaService.listEvents();
+   }
+ 
+   @Get('events/:id')
+-  getEvent(@Param('id') id: string): Promise<Event | null> {
++  getEvent(@Param('id') id: string): Promise<EventDto | null> {
+     return this.agendaService.getEvent(id);
+   }
+ 
+   @Post('events')
+-  createEvent(@Body() data: Prisma.EventCreateInput): Promise<Event> {
++  createEvent(@Body() data: CreateEventRequestDto): Promise<EventDto> {
+     return this.agendaService.createEvent(data);
+   }
+ 
+   @Put('events/:id')
+   updateEvent(
+     @Param('id') id: string,
+-    @Body() data: Prisma.EventUpdateInput,
+-  ): Promise<Event> {
++    @Body() data: UpdateEventRequestDto,
++  ): Promise<EventDto> {
+     return this.agendaService.updateEvent(id, data);
+   }
+ 
+   @Delete('events/:id')
+-  deleteEvent(@Param('id') id: string): Promise<Event> {
++  deleteEvent(@Param('id') id: string): Promise<EventDto> {
+     return this.agendaService.deleteEvent(id);
+   }
+ 
+   @Get('course-materials')
+-  listCourseMaterials(): Promise<CourseMaterial[]> {
++  listCourseMaterials(): Promise<CourseMaterialDto[]> {
+     return this.agendaService.listCourseMaterials();
+   }
+ 
+   @Get('course-materials/:id')
+-  getCourseMaterial(@Param('id') id: string): Promise<CourseMaterial | null> {
++  getCourseMaterial(
++    @Param('id') id: string,
++  ): Promise<CourseMaterialDto | null> {
+     return this.agendaService.getCourseMaterial(id);
+   }
+ 
+   @Post('course-materials')
+   createCourseMaterial(
+-    @Body() data: Prisma.CourseMaterialCreateInput,
+-  ): Promise<CourseMaterial> {
++    @Body() data: CreateCourseMaterialRequestDto,
++  ): Promise<CourseMaterialDto> {
+     return this.agendaService.createCourseMaterial(data);
+   }
+ 
+   @Put('course-materials/:id')
+   updateCourseMaterial(
+     @Param('id') id: string,
+-    @Body() data: Prisma.CourseMaterialUpdateInput,
+-  ): Promise<CourseMaterial> {
++    @Body() data: UpdateCourseMaterialRequestDto,
++  ): Promise<CourseMaterialDto> {
+     return this.agendaService.updateCourseMaterial(id, data);
+   }
+ 
+   @Delete('course-materials/:id')
+-  deleteCourseMaterial(@Param('id') id: string): Promise<CourseMaterial> {
++  deleteCourseMaterial(@Param('id') id: string): Promise<CourseMaterialDto> {
+     return this.agendaService.deleteCourseMaterial(id);
+   }
+ 
+   @Get('course-event-metas')
+-  listCourseEventMetas(): Promise<CourseEventMeta[]> {
++  listCourseEventMetas(): Promise<CourseEventMetaDto[]> {
+     return this.agendaService.listCourseEventMetas();
+   }
+ 
+   @Get('course-event-metas/:eventId')
+   getCourseEventMeta(
+     @Param('eventId') eventId: string,
+-  ): Promise<CourseEventMeta | null> {
++  ): Promise<CourseEventMetaDto | null> {
+     return this.agendaService.getCourseEventMeta(eventId);
+   }
+ 
+   @Post('course-event-metas')
+   createCourseEventMeta(
+-    @Body() data: Prisma.CourseEventMetaCreateInput,
+-  ): Promise<CourseEventMeta> {
++    @Body() data: CreateCourseEventMetaRequestDto,
++  ): Promise<CourseEventMetaDto> {
+     return this.agendaService.createCourseEventMeta(data);
+   }
+ 
+   @Put('course-event-metas/:eventId')
+   updateCourseEventMeta(
+     @Param('eventId') eventId: string,
+-    @Body() data: Prisma.CourseEventMetaUpdateInput,
+-  ): Promise<CourseEventMeta> {
++    @Body() data: UpdateCourseEventMetaRequestDto,
++  ): Promise<CourseEventMetaDto> {
+     return this.agendaService.updateCourseEventMeta(eventId, data);
+   }
+ 
+   @Delete('course-event-metas/:eventId')
+   deleteCourseEventMeta(
+     @Param('eventId') eventId: string,
+-  ): Promise<CourseEventMeta> {
++  ): Promise<CourseEventMetaDto> {
+     return this.agendaService.deleteCourseEventMeta(eventId);
+   }
+ }
+diff --git a/apps/api/src/agenda/agenda.service.ts b/apps/api/src/agenda/agenda.service.ts
+index 2caabf693bdb9ee063c346592674f113408836b8..bc933b69667d6d31251bce63095835316c753131 100644
+--- a/apps/api/src/agenda/agenda.service.ts
++++ b/apps/api/src/agenda/agenda.service.ts
+@@ -1,78 +1,199 @@
+ import { Injectable } from '@nestjs/common';
+-import { CourseEventMeta, CourseMaterial, Event, Prisma } from '@prisma/client';
++import { Prisma } from '@prisma/client';
++import {
++  CourseEventMetaDto,
++  CourseMaterialDto,
++  EventDto,
++} from '@colearn/shared';
+ import { PrismaService } from '../prisma/prisma.service';
++import {
++  mapCourseEventMeta,
++  mapCourseMaterial,
++  mapEvent,
++  toDateValue,
++  toJsonInput,
++} from '../mappers/shared-mappers';
++import {
++  CreateCourseEventMetaRequestDto,
++  CreateCourseMaterialRequestDto,
++  CreateEventRequestDto,
++  UpdateCourseEventMetaRequestDto,
++  UpdateCourseMaterialRequestDto,
++  UpdateEventRequestDto,
++} from '../dtos/agenda.dto';
+ 
+ @Injectable()
+ export class AgendaService {
+   constructor(private readonly prisma: PrismaService) {}
+ 
+-  listEvents(): Promise<Event[]> {
+-    return this.prisma.event.findMany();
++  listEvents(): Promise<EventDto[]> {
++    return this.prisma.event.findMany().then((events) => events.map(mapEvent));
+   }
+ 
+-  getEvent(id: string): Promise<Event | null> {
+-    return this.prisma.event.findUnique({ where: { id } });
++  getEvent(id: string): Promise<EventDto | null> {
++    return this.prisma.event
++      .findUnique({ where: { id } })
++      .then((event) => (event ? mapEvent(event) : null));
+   }
+ 
+-  createEvent(data: Prisma.EventCreateInput): Promise<Event> {
+-    return this.prisma.event.create({ data });
++  createEvent(data: CreateEventRequestDto): Promise<EventDto> {
++    const prismaData: Prisma.EventCreateInput = {
++      title: data.title,
++      start: new Date(data.start),
++      end: new Date(data.end),
++      type: data.type,
++      source: data.source,
++      externalId: data.externalId,
++      externalUrl: data.externalUrl,
++      ...(data.clientId
++        ? { client: { connect: { id: data.clientId } } }
++        : {}),
++      ...(data.projectId
++        ? { project: { connect: { id: data.projectId } } }
++        : {}),
++      ...(data.taskId ? { task: { connect: { id: data.taskId } } } : {}),
++      ...(data.courseMaterialId
++        ? { courseMaterial: { connect: { id: data.courseMaterialId } } }
++        : {}),
++    };
++    return this.prisma.event.create({ data: prismaData }).then(mapEvent);
+   }
+ 
+-  updateEvent(id: string, data: Prisma.EventUpdateInput): Promise<Event> {
+-    return this.prisma.event.update({ where: { id }, data });
++  updateEvent(id: string, data: UpdateEventRequestDto): Promise<EventDto> {
++    const prismaData: Prisma.EventUpdateInput = {
++      title: data.title,
++      start: toDateValue(data.start),
++      end: toDateValue(data.end),
++      type: data.type,
++      source: data.source,
++      externalId: data.externalId,
++      externalUrl: data.externalUrl,
++      ...(data.clientId === null
++        ? { client: { disconnect: true } }
++        : data.clientId
++          ? { client: { connect: { id: data.clientId } } }
++          : {}),
++      ...(data.projectId === null
++        ? { project: { disconnect: true } }
++        : data.projectId
++          ? { project: { connect: { id: data.projectId } } }
++          : {}),
++      ...(data.taskId === null
++        ? { task: { disconnect: true } }
++        : data.taskId
++          ? { task: { connect: { id: data.taskId } } }
++          : {}),
++      ...(data.courseMaterialId === null
++        ? { courseMaterial: { disconnect: true } }
++        : data.courseMaterialId
++          ? { courseMaterial: { connect: { id: data.courseMaterialId } } }
++          : {}),
++    };
++    return this.prisma.event
++      .update({ where: { id }, data: prismaData })
++      .then(mapEvent);
+   }
+ 
+-  deleteEvent(id: string): Promise<Event> {
+-    return this.prisma.event.delete({ where: { id } });
++  deleteEvent(id: string): Promise<EventDto> {
++    return this.prisma.event.delete({ where: { id } }).then(mapEvent);
+   }
+ 
+-  listCourseMaterials(): Promise<CourseMaterial[]> {
+-    return this.prisma.courseMaterial.findMany();
++  listCourseMaterials(): Promise<CourseMaterialDto[]> {
++    return this.prisma.courseMaterial
++      .findMany()
++      .then((materials) => materials.map(mapCourseMaterial));
+   }
+ 
+-  getCourseMaterial(id: string): Promise<CourseMaterial | null> {
+-    return this.prisma.courseMaterial.findUnique({ where: { id } });
++  getCourseMaterial(id: string): Promise<CourseMaterialDto | null> {
++    return this.prisma.courseMaterial
++      .findUnique({ where: { id } })
++      .then((material) => (material ? mapCourseMaterial(material) : null));
+   }
+ 
+   createCourseMaterial(
+-    data: Prisma.CourseMaterialCreateInput,
+-  ): Promise<CourseMaterial> {
+-    return this.prisma.courseMaterial.create({ data });
++    data: CreateCourseMaterialRequestDto,
++  ): Promise<CourseMaterialDto> {
++    const prismaData: Prisma.CourseMaterialCreateInput = {
++      name: data.name,
++      slidesUrl: data.slidesUrl,
++      repoUrl: data.repoUrl,
++      exercises: toJsonInput(data.exercises),
++    };
++    return this.prisma.courseMaterial
++      .create({ data: prismaData })
++      .then(mapCourseMaterial);
+   }
+ 
+   updateCourseMaterial(
+     id: string,
+-    data: Prisma.CourseMaterialUpdateInput,
+-  ): Promise<CourseMaterial> {
+-    return this.prisma.courseMaterial.update({ where: { id }, data });
++    data: UpdateCourseMaterialRequestDto,
++  ): Promise<CourseMaterialDto> {
++    const prismaData: Prisma.CourseMaterialUpdateInput = {
++      name: data.name,
++      slidesUrl: data.slidesUrl,
++      repoUrl: data.repoUrl,
++      exercises: toJsonInput(data.exercises),
++    };
++    return this.prisma.courseMaterial
++      .update({ where: { id }, data: prismaData })
++      .then(mapCourseMaterial);
+   }
+ 
+-  deleteCourseMaterial(id: string): Promise<CourseMaterial> {
+-    return this.prisma.courseMaterial.delete({ where: { id } });
++  deleteCourseMaterial(id: string): Promise<CourseMaterialDto> {
++    return this.prisma.courseMaterial
++      .delete({ where: { id } })
++      .then(mapCourseMaterial);
+   }
+ 
+-  listCourseEventMetas(): Promise<CourseEventMeta[]> {
+-    return this.prisma.courseEventMeta.findMany();
++  listCourseEventMetas(): Promise<CourseEventMetaDto[]> {
++    return this.prisma.courseEventMeta
++      .findMany()
++      .then((metas) => metas.map(mapCourseEventMeta));
+   }
+ 
+-  getCourseEventMeta(eventId: string): Promise<CourseEventMeta | null> {
+-    return this.prisma.courseEventMeta.findUnique({ where: { eventId } });
++  getCourseEventMeta(eventId: string): Promise<CourseEventMetaDto | null> {
++    return this.prisma.courseEventMeta
++      .findUnique({ where: { eventId } })
++      .then((meta) => (meta ? mapCourseEventMeta(meta) : null));
+   }
+ 
+   createCourseEventMeta(
+-    data: Prisma.CourseEventMetaCreateInput,
+-  ): Promise<CourseEventMeta> {
+-    return this.prisma.courseEventMeta.create({ data });
++    data: CreateCourseEventMetaRequestDto,
++  ): Promise<CourseEventMetaDto> {
++    const prismaData: Prisma.CourseEventMetaCreateInput = {
++      event: { connect: { id: data.eventId } },
++      isSigned: data.isSigned,
++      materialsSent: data.materialsSent,
++      isBilled: data.isBilled,
++      room: data.room,
++      className: data.className,
++      visioLink: data.visioLink,
++    };
++    return this.prisma.courseEventMeta
++      .create({ data: prismaData })
++      .then(mapCourseEventMeta);
+   }
+ 
+   updateCourseEventMeta(
+     eventId: string,
+-    data: Prisma.CourseEventMetaUpdateInput,
+-  ): Promise<CourseEventMeta> {
+-    return this.prisma.courseEventMeta.update({ where: { eventId }, data });
++    data: UpdateCourseEventMetaRequestDto,
++  ): Promise<CourseEventMetaDto> {
++    const prismaData: Prisma.CourseEventMetaUpdateInput = {
++      isSigned: data.isSigned,
++      materialsSent: data.materialsSent,
++      isBilled: data.isBilled,
++      room: data.room,
++      className: data.className,
++      visioLink: data.visioLink,
++    };
++    return this.prisma.courseEventMeta
++      .update({ where: { eventId }, data: prismaData })
++      .then(mapCourseEventMeta);
+   }
+ 
+-  deleteCourseEventMeta(eventId: string): Promise<CourseEventMeta> {
+-    return this.prisma.courseEventMeta.delete({ where: { eventId } });
++  deleteCourseEventMeta(eventId: string): Promise<CourseEventMetaDto> {
++    return this.prisma.courseEventMeta
++      .delete({ where: { eventId } })
++      .then(mapCourseEventMeta);
+   }
+ }
+diff --git a/apps/api/src/contracts/contracts.controller.ts b/apps/api/src/contracts/contracts.controller.ts
+index bc231f44c3c3f558d50ea57cc500216c1fba3f15..583a16639158a187ec2ddc59374dc1def52ae8df 100644
+--- a/apps/api/src/contracts/contracts.controller.ts
++++ b/apps/api/src/contracts/contracts.controller.ts
+@@ -1,44 +1,40 @@
+-import {
+-  Body,
+-  Controller,
+-  Delete,
+-  Get,
+-  Param,
+-  Post,
+-  Put,
+-} from '@nestjs/common';
+-import { Contract, Prisma } from '@prisma/client';
++import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
++import { ContractDto } from '@colearn/shared';
+ import { ContractsService } from './contracts.service';
++import {
++  CreateContractRequestDto,
++  UpdateContractRequestDto,
++} from '../dtos/contracts.dto';
+ 
+ @Controller('contracts')
+ export class ContractsController {
+   constructor(private readonly contractsService: ContractsService) {}
+ 
+   @Get()
+-  listContracts(): Promise<Contract[]> {
++  listContracts(): Promise<ContractDto[]> {
+     return this.contractsService.listContracts();
+   }
+ 
+   @Get(':id')
+-  getContract(@Param('id') id: string): Promise<Contract | null> {
++  getContract(@Param('id') id: string): Promise<ContractDto | null> {
+     return this.contractsService.getContract(id);
+   }
+ 
+   @Post()
+-  createContract(@Body() data: Prisma.ContractCreateInput): Promise<Contract> {
++  createContract(@Body() data: CreateContractRequestDto): Promise<ContractDto> {
+     return this.contractsService.createContract(data);
+   }
+ 
+   @Put(':id')
+   updateContract(
+     @Param('id') id: string,
+-    @Body() data: Prisma.ContractUpdateInput,
+-  ): Promise<Contract> {
++    @Body() data: UpdateContractRequestDto,
++  ): Promise<ContractDto> {
+     return this.contractsService.updateContract(id, data);
+   }
+ 
+   @Delete(':id')
+-  deleteContract(@Param('id') id: string): Promise<Contract> {
++  deleteContract(@Param('id') id: string): Promise<ContractDto> {
+     return this.contractsService.deleteContract(id);
+   }
+ }
+diff --git a/apps/api/src/contracts/contracts.service.ts b/apps/api/src/contracts/contracts.service.ts
+index 5b9c396b70172ef5812e105cff62cbb093108ad6..c4abfeac8db41b5f2773db95c59ea2f78484da07 100644
+--- a/apps/api/src/contracts/contracts.service.ts
++++ b/apps/api/src/contracts/contracts.service.ts
+@@ -1,31 +1,59 @@
+ import { Injectable } from '@nestjs/common';
+-import { Contract, Prisma } from '@prisma/client';
++import { Prisma } from '@prisma/client';
++import { ContractDto } from '@colearn/shared';
+ import { PrismaService } from '../prisma/prisma.service';
++import { mapContract, toNullableDateValue } from '../mappers/shared-mappers';
++import {
++  CreateContractRequestDto,
++  UpdateContractRequestDto,
++} from '../dtos/contracts.dto';
+ 
+ @Injectable()
+ export class ContractsService {
+   constructor(private readonly prisma: PrismaService) {}
+ 
+-  listContracts(): Promise<Contract[]> {
+-    return this.prisma.contract.findMany();
++  listContracts(): Promise<ContractDto[]> {
++    return this.prisma.contract
++      .findMany()
++      .then((contracts) => contracts.map(mapContract));
+   }
+ 
+-  getContract(id: string): Promise<Contract | null> {
+-    return this.prisma.contract.findUnique({ where: { id } });
++  getContract(id: string): Promise<ContractDto | null> {
++    return this.prisma.contract
++      .findUnique({ where: { id } })
++      .then((contract) => (contract ? mapContract(contract) : null));
+   }
+ 
+-  createContract(data: Prisma.ContractCreateInput): Promise<Contract> {
+-    return this.prisma.contract.create({ data });
++  createContract(data: CreateContractRequestDto): Promise<ContractDto> {
++    const prismaData: Prisma.ContractCreateInput = {
++      title: data.title,
++      filePath: data.filePath,
++      signedAt: toNullableDateValue(data.signedAt),
++      expiresAt: toNullableDateValue(data.expiresAt),
++      client: { connect: { id: data.clientId } },
++    };
++    return this.prisma.contract.create({ data: prismaData }).then(mapContract);
+   }
+ 
+   updateContract(
+     id: string,
+-    data: Prisma.ContractUpdateInput,
+-  ): Promise<Contract> {
+-    return this.prisma.contract.update({ where: { id }, data });
++    data: UpdateContractRequestDto,
++  ): Promise<ContractDto> {
++    const prismaData: Prisma.ContractUpdateInput = {
++      title: data.title,
++      filePath: data.filePath,
++      signedAt: toNullableDateValue(data.signedAt),
++      expiresAt: toNullableDateValue(data.expiresAt),
++      ...(data.clientId
++        ? { client: { connect: { id: data.clientId } } }
++        : {}),
++    };
++    return this.prisma.contract
++      .update({ where: { id }, data: prismaData })
++      .then(mapContract);
+   }
+ 
+-  deleteContract(id: string): Promise<Contract> {
+-    return this.prisma.contract.delete({ where: { id } });
++  deleteContract(id: string): Promise<ContractDto> {
++    return this.prisma.contract.delete({ where: { id } }).then(mapContract);
+   }
+ }
+diff --git a/apps/api/src/crm/crm.controller.ts b/apps/api/src/crm/crm.controller.ts
+index 9c34e870ba0c8ad5a9069322861c688fad5dd048..7aeb9a5e64bcd6b9a64717ade611fc95af675679 100644
+--- a/apps/api/src/crm/crm.controller.ts
++++ b/apps/api/src/crm/crm.controller.ts
+@@ -1,130 +1,139 @@
++import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
+ import {
+-  Body,
+-  Controller,
+-  Delete,
+-  Get,
+-  Param,
+-  Post,
+-  Put,
+-} from '@nestjs/common';
+-import { Client, ClientNote, Contact, Prisma, Reminder } from '@prisma/client';
++  ClientDto,
++  ClientNoteDto,
++  ContactDto,
++  ReminderDto,
++} from '@colearn/shared';
+ import { CrmService } from './crm.service';
++import {
++  CreateClientNoteRequestDto,
++  CreateClientRequestDto,
++  CreateContactRequestDto,
++  CreateReminderRequestDto,
++  UpdateClientNoteRequestDto,
++  UpdateClientRequestDto,
++  UpdateContactRequestDto,
++  UpdateReminderRequestDto,
++} from '../dtos/crm.dto';
+ 
+ @Controller('crm')
+ export class CrmController {
+   constructor(private readonly crmService: CrmService) {}
+ 
+   @Get('clients')
+-  listClients(): Promise<Client[]> {
++  listClients(): Promise<ClientDto[]> {
+     return this.crmService.listClients();
+   }
+ 
+   @Get('clients/:id')
+-  getClient(@Param('id') id: string): Promise<Client | null> {
++  getClient(@Param('id') id: string): Promise<ClientDto | null> {
+     return this.crmService.getClient(id);
+   }
+ 
+   @Post('clients')
+-  createClient(@Body() data: Prisma.ClientCreateInput): Promise<Client> {
++  createClient(@Body() data: CreateClientRequestDto): Promise<ClientDto> {
+     return this.crmService.createClient(data);
+   }
+ 
+   @Put('clients/:id')
+   updateClient(
+     @Param('id') id: string,
+-    @Body() data: Prisma.ClientUpdateInput,
+-  ): Promise<Client> {
++    @Body() data: UpdateClientRequestDto,
++  ): Promise<ClientDto> {
+     return this.crmService.updateClient(id, data);
+   }
+ 
+   @Delete('clients/:id')
+-  deleteClient(@Param('id') id: string): Promise<Client> {
++  deleteClient(@Param('id') id: string): Promise<ClientDto> {
+     return this.crmService.deleteClient(id);
+   }
+ 
+   @Get('contacts')
+-  listContacts(): Promise<Contact[]> {
++  listContacts(): Promise<ContactDto[]> {
+     return this.crmService.listContacts();
+   }
+ 
+   @Get('contacts/:id')
+-  getContact(@Param('id') id: string): Promise<Contact | null> {
++  getContact(@Param('id') id: string): Promise<ContactDto | null> {
+     return this.crmService.getContact(id);
+   }
+ 
+   @Post('contacts')
+-  createContact(@Body() data: Prisma.ContactCreateInput): Promise<Contact> {
++  createContact(@Body() data: CreateContactRequestDto): Promise<ContactDto> {
+     return this.crmService.createContact(data);
+   }
+ 
+   @Put('contacts/:id')
+   updateContact(
+     @Param('id') id: string,
+-    @Body() data: Prisma.ContactUpdateInput,
+-  ): Promise<Contact> {
++    @Body() data: UpdateContactRequestDto,
++  ): Promise<ContactDto> {
+     return this.crmService.updateContact(id, data);
+   }
+ 
+   @Delete('contacts/:id')
+-  deleteContact(@Param('id') id: string): Promise<Contact> {
++  deleteContact(@Param('id') id: string): Promise<ContactDto> {
+     return this.crmService.deleteContact(id);
+   }
+ 
+   @Get('client-notes')
+-  listClientNotes(): Promise<ClientNote[]> {
++  listClientNotes(): Promise<ClientNoteDto[]> {
+     return this.crmService.listClientNotes();
+   }
+ 
+   @Get('client-notes/:id')
+-  getClientNote(@Param('id') id: string): Promise<ClientNote | null> {
++  getClientNote(@Param('id') id: string): Promise<ClientNoteDto | null> {
+     return this.crmService.getClientNote(id);
+   }
+ 
+   @Post('client-notes')
+   createClientNote(
+-    @Body() data: Prisma.ClientNoteCreateInput,
+-  ): Promise<ClientNote> {
++    @Body() data: CreateClientNoteRequestDto,
++  ): Promise<ClientNoteDto> {
+     return this.crmService.createClientNote(data);
+   }
+ 
+   @Put('client-notes/:id')
+   updateClientNote(
+     @Param('id') id: string,
+-    @Body() data: Prisma.ClientNoteUpdateInput,
+-  ): Promise<ClientNote> {
++    @Body() data: UpdateClientNoteRequestDto,
++  ): Promise<ClientNoteDto> {
+     return this.crmService.updateClientNote(id, data);
+   }
+ 
+   @Delete('client-notes/:id')
+-  deleteClientNote(@Param('id') id: string): Promise<ClientNote> {
++  deleteClientNote(@Param('id') id: string): Promise<ClientNoteDto> {
+     return this.crmService.deleteClientNote(id);
+   }
+ 
+   @Get('reminders')
+-  listReminders(): Promise<Reminder[]> {
++  listReminders(): Promise<ReminderDto[]> {
+     return this.crmService.listReminders();
+   }
+ 
+   @Get('reminders/:id')
+-  getReminder(@Param('id') id: string): Promise<Reminder | null> {
++  getReminder(@Param('id') id: string): Promise<ReminderDto | null> {
+     return this.crmService.getReminder(id);
+   }
+ 
+   @Post('reminders')
+-  createReminder(@Body() data: Prisma.ReminderCreateInput): Promise<Reminder> {
++  createReminder(
++    @Body() data: CreateReminderRequestDto,
++  ): Promise<ReminderDto> {
+     return this.crmService.createReminder(data);
+   }
+ 
+   @Put('reminders/:id')
+   updateReminder(
+     @Param('id') id: string,
+-    @Body() data: Prisma.ReminderUpdateInput,
+-  ): Promise<Reminder> {
++    @Body() data: UpdateReminderRequestDto,
++  ): Promise<ReminderDto> {
+     return this.crmService.updateReminder(id, data);
+   }
+ 
+   @Delete('reminders/:id')
+-  deleteReminder(@Param('id') id: string): Promise<Reminder> {
++  deleteReminder(@Param('id') id: string): Promise<ReminderDto> {
+     return this.crmService.deleteReminder(id);
+   }
+ }
+diff --git a/apps/api/src/crm/crm.service.ts b/apps/api/src/crm/crm.service.ts
+index e8c2f7afef9858d86a5740a404fe1a4f029cb545..e88063b648cee17ad6bb57121866f854b86faea9 100644
+--- a/apps/api/src/crm/crm.service.ts
++++ b/apps/api/src/crm/crm.service.ts
+@@ -1,94 +1,224 @@
+ import { Injectable } from '@nestjs/common';
+-import { Client, ClientNote, Contact, Prisma, Reminder } from '@prisma/client';
++import { Prisma } from '@prisma/client';
++import {
++  ClientDto,
++  ClientNoteDto,
++  ContactDto,
++  ReminderDto,
++} from '@colearn/shared';
+ import { PrismaService } from '../prisma/prisma.service';
++import {
++  mapClient,
++  mapClientNote,
++  mapContact,
++  mapReminder,
++  toDateValue,
++  toJsonInput,
++} from '../mappers/shared-mappers';
++import {
++  CreateClientNoteRequestDto,
++  CreateClientRequestDto,
++  CreateContactRequestDto,
++  CreateReminderRequestDto,
++  UpdateClientNoteRequestDto,
++  UpdateClientRequestDto,
++  UpdateContactRequestDto,
++  UpdateReminderRequestDto,
++} from '../dtos/crm.dto';
+ 
+ @Injectable()
+ export class CrmService {
+   constructor(private readonly prisma: PrismaService) {}
+ 
+-  listClients(): Promise<Client[]> {
+-    return this.prisma.client.findMany();
++  listClients(): Promise<ClientDto[]> {
++    return this.prisma.client.findMany().then((clients) => {
++      return clients.map(mapClient);
++    });
+   }
+ 
+-  getClient(id: string): Promise<Client | null> {
+-    return this.prisma.client.findUnique({ where: { id } });
++  getClient(id: string): Promise<ClientDto | null> {
++    return this.prisma.client
++      .findUnique({ where: { id } })
++      .then((client) => (client ? mapClient(client) : null));
+   }
+ 
+-  createClient(data: Prisma.ClientCreateInput): Promise<Client> {
+-    return this.prisma.client.create({ data });
++  createClient(data: CreateClientRequestDto): Promise<ClientDto> {
++    const prismaData: Prisma.ClientCreateInput = {
++      name: data.name,
++      type: data.type,
++      status: data.status,
++      email: data.email,
++      phone: data.phone,
++      address: data.address,
++      vatNumber: data.vatNumber,
++      externalLinks: toJsonInput(data.externalLinks),
++    };
++    return this.prisma.client.create({ data: prismaData }).then(mapClient);
+   }
+ 
+-  updateClient(id: string, data: Prisma.ClientUpdateInput): Promise<Client> {
+-    return this.prisma.client.update({ where: { id }, data });
++  updateClient(id: string, data: UpdateClientRequestDto): Promise<ClientDto> {
++    const prismaData: Prisma.ClientUpdateInput = {
++      name: data.name,
++      type: data.type,
++      status: data.status,
++      email: data.email,
++      phone: data.phone,
++      address: data.address,
++      vatNumber: data.vatNumber,
++      externalLinks: toJsonInput(data.externalLinks),
++    };
++    return this.prisma.client
++      .update({ where: { id }, data: prismaData })
++      .then(mapClient);
+   }
+ 
+-  deleteClient(id: string): Promise<Client> {
+-    return this.prisma.client.delete({ where: { id } });
++  deleteClient(id: string): Promise<ClientDto> {
++    return this.prisma.client.delete({ where: { id } }).then(mapClient);
+   }
+ 
+-  listContacts(): Promise<Contact[]> {
+-    return this.prisma.contact.findMany();
++  listContacts(): Promise<ContactDto[]> {
++    return this.prisma.contact.findMany().then((contacts) => {
++      return contacts.map(mapContact);
++    });
+   }
+ 
+-  getContact(id: string): Promise<Contact | null> {
+-    return this.prisma.contact.findUnique({ where: { id } });
++  getContact(id: string): Promise<ContactDto | null> {
++    return this.prisma.contact
++      .findUnique({ where: { id } })
++      .then((contact) => (contact ? mapContact(contact) : null));
+   }
+ 
+-  createContact(data: Prisma.ContactCreateInput): Promise<Contact> {
+-    return this.prisma.contact.create({ data });
++  createContact(data: CreateContactRequestDto): Promise<ContactDto> {
++    const prismaData: Prisma.ContactCreateInput = {
++      name: data.name,
++      role: data.role,
++      email: data.email,
++      phone: data.phone,
++      client: { connect: { id: data.clientId } },
++    };
++    return this.prisma.contact.create({ data: prismaData }).then(mapContact);
+   }
+ 
+-  updateContact(id: string, data: Prisma.ContactUpdateInput): Promise<Contact> {
+-    return this.prisma.contact.update({ where: { id }, data });
++  updateContact(
++    id: string,
++    data: UpdateContactRequestDto,
++  ): Promise<ContactDto> {
++    const prismaData: Prisma.ContactUpdateInput = {
++      name: data.name,
++      role: data.role,
++      email: data.email,
++      phone: data.phone,
++      ...(data.clientId
++        ? { client: { connect: { id: data.clientId } } }
++        : {}),
++    };
++    return this.prisma.contact
++      .update({ where: { id }, data: prismaData })
++      .then(mapContact);
+   }
+ 
+-  deleteContact(id: string): Promise<Contact> {
+-    return this.prisma.contact.delete({ where: { id } });
++  deleteContact(id: string): Promise<ContactDto> {
++    return this.prisma.contact.delete({ where: { id } }).then(mapContact);
+   }
+ 
+-  listClientNotes(): Promise<ClientNote[]> {
+-    return this.prisma.clientNote.findMany();
++  listClientNotes(): Promise<ClientNoteDto[]> {
++    return this.prisma.clientNote.findMany().then((notes) => {
++      return notes.map(mapClientNote);
++    });
+   }
+ 
+-  getClientNote(id: string): Promise<ClientNote | null> {
+-    return this.prisma.clientNote.findUnique({ where: { id } });
++  getClientNote(id: string): Promise<ClientNoteDto | null> {
++    return this.prisma.clientNote
++      .findUnique({ where: { id } })
++      .then((note) => (note ? mapClientNote(note) : null));
+   }
+ 
+-  createClientNote(data: Prisma.ClientNoteCreateInput): Promise<ClientNote> {
+-    return this.prisma.clientNote.create({ data });
++  createClientNote(data: CreateClientNoteRequestDto): Promise<ClientNoteDto> {
++    const prismaData: Prisma.ClientNoteCreateInput = {
++      client: { connect: { id: data.clientId } },
++      content: data.content,
++    };
++    return this.prisma.clientNote
++      .create({ data: prismaData })
++      .then(mapClientNote);
+   }
+ 
+   updateClientNote(
+     id: string,
+-    data: Prisma.ClientNoteUpdateInput,
+-  ): Promise<ClientNote> {
+-    return this.prisma.clientNote.update({ where: { id }, data });
+-  }
+-
+-  deleteClientNote(id: string): Promise<ClientNote> {
+-    return this.prisma.clientNote.delete({ where: { id } });
+-  }
+-
+-  listReminders(): Promise<Reminder[]> {
+-    return this.prisma.reminder.findMany();
+-  }
+-
+-  getReminder(id: string): Promise<Reminder | null> {
+-    return this.prisma.reminder.findUnique({ where: { id } });
+-  }
+-
+-  createReminder(data: Prisma.ReminderCreateInput): Promise<Reminder> {
+-    return this.prisma.reminder.create({ data });
++    data: UpdateClientNoteRequestDto,
++  ): Promise<ClientNoteDto> {
++    const prismaData: Prisma.ClientNoteUpdateInput = {
++      content: data.content,
++    };
++    return this.prisma.clientNote
++      .update({ where: { id }, data: prismaData })
++      .then(mapClientNote);
++  }
++
++  deleteClientNote(id: string): Promise<ClientNoteDto> {
++    return this.prisma.clientNote.delete({ where: { id } }).then(mapClientNote);
++  }
++
++  listReminders(): Promise<ReminderDto[]> {
++    return this.prisma.reminder
++      .findMany()
++      .then((reminders) => reminders.map(mapReminder));
++  }
++
++  getReminder(id: string): Promise<ReminderDto | null> {
++    return this.prisma.reminder
++      .findUnique({ where: { id } })
++      .then((reminder) => (reminder ? mapReminder(reminder) : null));
++  }
++
++  createReminder(data: CreateReminderRequestDto): Promise<ReminderDto> {
++    const prismaData: Prisma.ReminderCreateInput = {
++      ...(data.clientId
++        ? { client: { connect: { id: data.clientId } } }
++        : {}),
++      title: data.title,
++      dueAt: new Date(data.dueAt),
++      isDone: data.isDone,
++      ...(data.projectId
++        ? { project: { connect: { id: data.projectId } } }
++        : {}),
++      ...(data.invoiceId
++        ? { invoice: { connect: { id: data.invoiceId } } }
++        : {}),
++    };
++    return this.prisma.reminder.create({ data: prismaData }).then(mapReminder);
+   }
+ 
+   updateReminder(
+     id: string,
+-    data: Prisma.ReminderUpdateInput,
+-  ): Promise<Reminder> {
+-    return this.prisma.reminder.update({ where: { id }, data });
+-  }
+-
+-  deleteReminder(id: string): Promise<Reminder> {
+-    return this.prisma.reminder.delete({ where: { id } });
++    data: UpdateReminderRequestDto,
++  ): Promise<ReminderDto> {
++    const prismaData: Prisma.ReminderUpdateInput = {
++      title: data.title,
++      dueAt: toDateValue(data.dueAt),
++      isDone: data.isDone,
++      ...(data.clientId === null
++        ? { client: { disconnect: true } }
++        : data.clientId
++          ? { client: { connect: { id: data.clientId } } }
++          : {}),
++      ...(data.projectId === null
++        ? { project: { disconnect: true } }
++        : data.projectId
++          ? { project: { connect: { id: data.projectId } } }
++          : {}),
++      ...(data.invoiceId === null
++        ? { invoice: { disconnect: true } }
++        : data.invoiceId
++          ? { invoice: { connect: { id: data.invoiceId } } }
++          : {}),
++    };
++    return this.prisma.reminder
++      .update({ where: { id }, data: prismaData })
++      .then(mapReminder);
++  }
++
++  deleteReminder(id: string): Promise<ReminderDto> {
++    return this.prisma.reminder.delete({ where: { id } }).then(mapReminder);
+   }
+ }
+diff --git a/apps/api/src/dtos/agenda.dto.ts b/apps/api/src/dtos/agenda.dto.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..2de7eb9ea6fb2051546dc3e544f63ba9a80f771a
+--- /dev/null
++++ b/apps/api/src/dtos/agenda.dto.ts
+@@ -0,0 +1,184 @@
++import {
++  IsBoolean,
++  IsDateString,
++  IsEnum,
++  IsOptional,
++  IsString,
++} from 'class-validator';
++import { EventSource, EventType } from '@colearn/shared';
++
++export class CreateEventRequestDto {
++  @IsString()
++  title!: string;
++
++  @IsDateString()
++  start!: string;
++
++  @IsDateString()
++  end!: string;
++
++  @IsEnum(EventType)
++  type!: EventType;
++
++  @IsOptional()
++  @IsEnum(EventSource)
++  source?: EventSource;
++
++  @IsOptional()
++  @IsString()
++  externalId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  externalUrl?: string | null;
++
++  @IsOptional()
++  @IsString()
++  clientId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  taskId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  courseMaterialId?: string | null;
++}
++
++export class UpdateEventRequestDto {
++  @IsOptional()
++  @IsString()
++  title?: string;
++
++  @IsOptional()
++  @IsDateString()
++  start?: string;
++
++  @IsOptional()
++  @IsDateString()
++  end?: string;
++
++  @IsOptional()
++  @IsEnum(EventType)
++  type?: EventType;
++
++  @IsOptional()
++  @IsEnum(EventSource)
++  source?: EventSource;
++
++  @IsOptional()
++  @IsString()
++  externalId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  externalUrl?: string | null;
++
++  @IsOptional()
++  @IsString()
++  clientId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  taskId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  courseMaterialId?: string | null;
++}
++
++export class CreateCourseMaterialRequestDto {
++  @IsString()
++  name!: string;
++
++  @IsOptional()
++  @IsString()
++  slidesUrl?: string | null;
++
++  @IsOptional()
++  @IsString()
++  repoUrl?: string | null;
++
++  @IsOptional()
++  exercises?: Record<string, unknown> | null;
++}
++
++export class UpdateCourseMaterialRequestDto {
++  @IsOptional()
++  @IsString()
++  name?: string;
++
++  @IsOptional()
++  @IsString()
++  slidesUrl?: string | null;
++
++  @IsOptional()
++  @IsString()
++  repoUrl?: string | null;
++
++  @IsOptional()
++  exercises?: Record<string, unknown> | null;
++}
++
++export class CreateCourseEventMetaRequestDto {
++  @IsString()
++  eventId!: string;
++
++  @IsOptional()
++  @IsBoolean()
++  isSigned?: boolean;
++
++  @IsOptional()
++  @IsBoolean()
++  materialsSent?: boolean;
++
++  @IsOptional()
++  @IsBoolean()
++  isBilled?: boolean;
++
++  @IsOptional()
++  @IsString()
++  room?: string | null;
++
++  @IsOptional()
++  @IsString()
++  className?: string | null;
++
++  @IsOptional()
++  @IsString()
++  visioLink?: string | null;
++}
++
++export class UpdateCourseEventMetaRequestDto {
++  @IsOptional()
++  @IsBoolean()
++  isSigned?: boolean;
++
++  @IsOptional()
++  @IsBoolean()
++  materialsSent?: boolean;
++
++  @IsOptional()
++  @IsBoolean()
++  isBilled?: boolean;
++
++  @IsOptional()
++  @IsString()
++  room?: string | null;
++
++  @IsOptional()
++  @IsString()
++  className?: string | null;
++
++  @IsOptional()
++  @IsString()
++  visioLink?: string | null;
++}
+diff --git a/apps/api/src/dtos/contracts.dto.ts b/apps/api/src/dtos/contracts.dto.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..8aeabb3c932f2b083c3c622b847a0f57f8da911c
+--- /dev/null
++++ b/apps/api/src/dtos/contracts.dto.ts
+@@ -0,0 +1,42 @@
++import { IsDateString, IsOptional, IsString } from 'class-validator';
++
++export class CreateContractRequestDto {
++  @IsString()
++  title!: string;
++
++  @IsString()
++  filePath!: string;
++
++  @IsOptional()
++  @IsDateString()
++  signedAt?: string | null;
++
++  @IsOptional()
++  @IsDateString()
++  expiresAt?: string | null;
++
++  @IsString()
++  clientId!: string;
++}
++
++export class UpdateContractRequestDto {
++  @IsOptional()
++  @IsString()
++  title?: string;
++
++  @IsOptional()
++  @IsString()
++  filePath?: string;
++
++  @IsOptional()
++  @IsDateString()
++  signedAt?: string | null;
++
++  @IsOptional()
++  @IsDateString()
++  expiresAt?: string | null;
++
++  @IsOptional()
++  @IsString()
++  clientId?: string;
++}
+diff --git a/apps/api/src/dtos/crm.dto.ts b/apps/api/src/dtos/crm.dto.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7ad8425e6fbac3c7674a2a020ebf8907a8ac7c0d
+--- /dev/null
++++ b/apps/api/src/dtos/crm.dto.ts
+@@ -0,0 +1,172 @@
++import { IsEnum, IsOptional, IsString, IsBoolean, IsDateString } from 'class-validator';
++import { ClientStatus, ClientType } from '@colearn/shared';
++
++export class CreateClientRequestDto {
++  @IsString()
++  name!: string;
++
++  @IsEnum(ClientType)
++  type!: ClientType;
++
++  @IsOptional()
++  @IsEnum(ClientStatus)
++  status?: ClientStatus;
++
++  @IsOptional()
++  @IsString()
++  email?: string | null;
++
++  @IsOptional()
++  @IsString()
++  phone?: string | null;
++
++  @IsOptional()
++  @IsString()
++  address?: string | null;
++
++  @IsOptional()
++  @IsString()
++  vatNumber?: string | null;
++
++  @IsOptional()
++  externalLinks?: Record<string, unknown> | null;
++}
++
++export class UpdateClientRequestDto {
++  @IsOptional()
++  @IsString()
++  name?: string;
++
++  @IsOptional()
++  @IsEnum(ClientType)
++  type?: ClientType;
++
++  @IsOptional()
++  @IsEnum(ClientStatus)
++  status?: ClientStatus;
++
++  @IsOptional()
++  @IsString()
++  email?: string | null;
++
++  @IsOptional()
++  @IsString()
++  phone?: string | null;
++
++  @IsOptional()
++  @IsString()
++  address?: string | null;
++
++  @IsOptional()
++  @IsString()
++  vatNumber?: string | null;
++
++  @IsOptional()
++  externalLinks?: Record<string, unknown> | null;
++}
++
++export class CreateContactRequestDto {
++  @IsString()
++  name!: string;
++
++  @IsOptional()
++  @IsString()
++  role?: string | null;
++
++  @IsOptional()
++  @IsString()
++  email?: string | null;
++
++  @IsOptional()
++  @IsString()
++  phone?: string | null;
++
++  @IsString()
++  clientId!: string;
++}
++
++export class UpdateContactRequestDto {
++  @IsOptional()
++  @IsString()
++  name?: string;
++
++  @IsOptional()
++  @IsString()
++  role?: string | null;
++
++  @IsOptional()
++  @IsString()
++  email?: string | null;
++
++  @IsOptional()
++  @IsString()
++  phone?: string | null;
++
++  @IsOptional()
++  @IsString()
++  clientId?: string;
++}
++
++export class CreateClientNoteRequestDto {
++  @IsString()
++  clientId!: string;
++
++  @IsString()
++  content!: string;
++}
++
++export class UpdateClientNoteRequestDto {
++  @IsOptional()
++  @IsString()
++  content?: string;
++}
++
++export class CreateReminderRequestDto {
++  @IsOptional()
++  @IsString()
++  clientId?: string | null;
++
++  @IsString()
++  title!: string;
++
++  @IsDateString()
++  dueAt!: string;
++
++  @IsOptional()
++  @IsBoolean()
++  isDone?: boolean;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  invoiceId?: string | null;
++}
++
++export class UpdateReminderRequestDto {
++  @IsOptional()
++  @IsString()
++  clientId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  title?: string;
++
++  @IsOptional()
++  @IsDateString()
++  dueAt?: string;
++
++  @IsOptional()
++  @IsBoolean()
++  isDone?: boolean;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  invoiceId?: string | null;
++}
+diff --git a/apps/api/src/dtos/finance.dto.ts b/apps/api/src/dtos/finance.dto.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e3670379fb3f5604b664df2894a19c5baa1d0cc7
+--- /dev/null
++++ b/apps/api/src/dtos/finance.dto.ts
+@@ -0,0 +1,239 @@
++import {
++  IsDateString,
++  IsEnum,
++  IsNumberString,
++  IsOptional,
++  IsString,
++} from 'class-validator';
++import { InvoiceStatus } from '@colearn/shared';
++
++export class CreateInvoiceRequestDto {
++  @IsString()
++  number!: string;
++
++  @IsOptional()
++  @IsString()
++  currency?: string;
++
++  @IsNumberString()
++  amount!: string;
++
++  @IsNumberString()
++  vat!: string;
++
++  @IsNumberString()
++  total!: string;
++
++  @IsOptional()
++  @IsDateString()
++  issuedAt?: string;
++
++  @IsDateString()
++  dueDate!: string;
++
++  @IsOptional()
++  @IsDateString()
++  paidAt?: string | null;
++
++  @IsOptional()
++  @IsEnum(InvoiceStatus)
++  status?: InvoiceStatus;
++
++  @IsOptional()
++  @IsString()
++  shineId?: string | null;
++
++  @IsString()
++  clientId!: string;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++}
++
++export class UpdateInvoiceRequestDto {
++  @IsOptional()
++  @IsString()
++  number?: string;
++
++  @IsOptional()
++  @IsString()
++  currency?: string;
++
++  @IsOptional()
++  @IsNumberString()
++  amount?: string;
++
++  @IsOptional()
++  @IsNumberString()
++  vat?: string;
++
++  @IsOptional()
++  @IsNumberString()
++  total?: string;
++
++  @IsOptional()
++  @IsDateString()
++  issuedAt?: string;
++
++  @IsOptional()
++  @IsDateString()
++  dueDate?: string;
++
++  @IsOptional()
++  @IsDateString()
++  paidAt?: string | null;
++
++  @IsOptional()
++  @IsEnum(InvoiceStatus)
++  status?: InvoiceStatus;
++
++  @IsOptional()
++  @IsString()
++  shineId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  clientId?: string;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++}
++
++export class CreateInvoiceLineRequestDto {
++  @IsString()
++  invoiceId!: string;
++
++  @IsString()
++  label!: string;
++
++  @IsNumberString()
++  quantity!: string;
++
++  @IsOptional()
++  @IsString()
++  unit?: string;
++
++  @IsNumberString()
++  unitPrice!: string;
++
++  @IsOptional()
++  @IsNumberString()
++  vatRate?: string | null;
++
++  @IsNumberString()
++  total!: string;
++
++  @IsOptional()
++  @IsString()
++  eventId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++}
++
++export class UpdateInvoiceLineRequestDto {
++  @IsOptional()
++  @IsString()
++  invoiceId?: string;
++
++  @IsOptional()
++  @IsString()
++  label?: string;
++
++  @IsOptional()
++  @IsNumberString()
++  quantity?: string;
++
++  @IsOptional()
++  @IsString()
++  unit?: string;
++
++  @IsOptional()
++  @IsNumberString()
++  unitPrice?: string;
++
++  @IsOptional()
++  @IsNumberString()
++  vatRate?: string | null;
++
++  @IsOptional()
++  @IsNumberString()
++  total?: string;
++
++  @IsOptional()
++  @IsString()
++  eventId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++}
++
++export class CreateInvoiceEventRequestDto {
++  @IsString()
++  invoiceId!: string;
++
++  @IsString()
++  eventId!: string;
++}
++
++export class UpdateInvoiceEventRequestDto {}
++
++export class CreateExpenseRequestDto {
++  @IsString()
++  description!: string;
++
++  @IsNumberString()
++  amount!: string;
++
++  @IsOptional()
++  @IsString()
++  currency?: string;
++
++  @IsDateString()
++  date!: string;
++
++  @IsString()
++  category!: string;
++
++  @IsOptional()
++  @IsString()
++  shineId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++}
++
++export class UpdateExpenseRequestDto {
++  @IsOptional()
++  @IsString()
++  description?: string;
++
++  @IsOptional()
++  @IsNumberString()
++  amount?: string;
++
++  @IsOptional()
++  @IsString()
++  currency?: string;
++
++  @IsOptional()
++  @IsDateString()
++  date?: string;
++
++  @IsOptional()
++  @IsString()
++  category?: string;
++
++  @IsOptional()
++  @IsString()
++  shineId?: string | null;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string | null;
++}
+diff --git a/apps/api/src/dtos/projects.dto.ts b/apps/api/src/dtos/projects.dto.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..37784b262f1bae602b05a79c93a8748c7861e797
+--- /dev/null
++++ b/apps/api/src/dtos/projects.dto.ts
+@@ -0,0 +1,137 @@
++import {
++  IsDateString,
++  IsEnum,
++  IsOptional,
++  IsString,
++} from 'class-validator';
++import { ProjectStatus, TaskPriority, TaskStatus } from '@colearn/shared';
++
++export class CreateProjectRequestDto {
++  @IsString()
++  name!: string;
++
++  @IsOptional()
++  @IsString()
++  description?: string | null;
++
++  @IsOptional()
++  @IsEnum(ProjectStatus)
++  status?: ProjectStatus;
++
++  @IsString()
++  clientId!: string;
++}
++
++export class UpdateProjectRequestDto {
++  @IsOptional()
++  @IsString()
++  name?: string;
++
++  @IsOptional()
++  @IsString()
++  description?: string | null;
++
++  @IsOptional()
++  @IsEnum(ProjectStatus)
++  status?: ProjectStatus;
++
++  @IsOptional()
++  @IsString()
++  clientId?: string;
++}
++
++export class CreateTaskRequestDto {
++  @IsString()
++  title!: string;
++
++  @IsOptional()
++  @IsString()
++  description?: string | null;
++
++  @IsOptional()
++  @IsEnum(TaskStatus)
++  status?: TaskStatus;
++
++  @IsOptional()
++  @IsEnum(TaskPriority)
++  priority?: TaskPriority;
++
++  @IsOptional()
++  @IsDateString()
++  dueDate?: string | null;
++
++  @IsString()
++  projectId!: string;
++}
++
++export class UpdateTaskRequestDto {
++  @IsOptional()
++  @IsString()
++  title?: string;
++
++  @IsOptional()
++  @IsString()
++  description?: string | null;
++
++  @IsOptional()
++  @IsEnum(TaskStatus)
++  status?: TaskStatus;
++
++  @IsOptional()
++  @IsEnum(TaskPriority)
++  priority?: TaskPriority;
++
++  @IsOptional()
++  @IsDateString()
++  dueDate?: string | null;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string;
++}
++
++export class CreateCredentialRequestDto {
++  @IsString()
++  name!: string;
++
++  @IsString()
++  type!: string;
++
++  @IsOptional()
++  @IsString()
++  login?: string | null;
++
++  @IsString()
++  encryptedValue!: string;
++
++  @IsOptional()
++  encryptionMeta?: Record<string, unknown> | null;
++
++  @IsString()
++  projectId!: string;
++}
++
++export class UpdateCredentialRequestDto {
++  @IsOptional()
++  @IsString()
++  name?: string;
++
++  @IsOptional()
++  @IsString()
++  type?: string;
++
++  @IsOptional()
++  @IsString()
++  login?: string | null;
++
++  @IsOptional()
++  @IsString()
++  encryptedValue?: string;
++
++  @IsOptional()
++  encryptionMeta?: Record<string, unknown> | null;
++
++  @IsOptional()
++  @IsString()
++  projectId?: string;
++}
+diff --git a/apps/api/src/finance/finance.controller.ts b/apps/api/src/finance/finance.controller.ts
+index 2e676ffe51821ba2803c2364b810759f93458d66..2304643968d71037860d5ec4db09f804e7ccd6a1 100644
+--- a/apps/api/src/finance/finance.controller.ts
++++ b/apps/api/src/finance/finance.controller.ts
+@@ -1,145 +1,144 @@
++import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
+ import {
+-  Body,
+-  Controller,
+-  Delete,
+-  Get,
+-  Param,
+-  Post,
+-  Put,
+-} from '@nestjs/common';
+-import {
+-  Expense,
+-  Invoice,
+-  InvoiceEvent,
+-  InvoiceLine,
+-  Prisma,
+-} from '@prisma/client';
++  ExpenseDto,
++  InvoiceDto,
++  InvoiceEventDto,
++  InvoiceLineDto,
++} from '@colearn/shared';
+ import { FinanceService } from './finance.service';
++import {
++  CreateExpenseRequestDto,
++  CreateInvoiceEventRequestDto,
++  CreateInvoiceLineRequestDto,
++  CreateInvoiceRequestDto,
++  UpdateExpenseRequestDto,
++  UpdateInvoiceLineRequestDto,
++  UpdateInvoiceRequestDto,
++} from '../dtos/finance.dto';
+ 
+ @Controller('finance')
+ export class FinanceController {
+   constructor(private readonly financeService: FinanceService) {}
+ 
+   @Get('invoices')
+-  listInvoices(): Promise<Invoice[]> {
++  listInvoices(): Promise<InvoiceDto[]> {
+     return this.financeService.listInvoices();
+   }
+ 
+   @Get('invoices/:id')
+-  getInvoice(@Param('id') id: string): Promise<Invoice | null> {
++  getInvoice(@Param('id') id: string): Promise<InvoiceDto | null> {
+     return this.financeService.getInvoice(id);
+   }
+ 
+   @Post('invoices')
+-  createInvoice(@Body() data: Prisma.InvoiceCreateInput): Promise<Invoice> {
++  createInvoice(@Body() data: CreateInvoiceRequestDto): Promise<InvoiceDto> {
+     return this.financeService.createInvoice(data);
+   }
+ 
+   @Put('invoices/:id')
+   updateInvoice(
+     @Param('id') id: string,
+-    @Body() data: Prisma.InvoiceUpdateInput,
+-  ): Promise<Invoice> {
++    @Body() data: UpdateInvoiceRequestDto,
++  ): Promise<InvoiceDto> {
+     return this.financeService.updateInvoice(id, data);
+   }
+ 
+   @Delete('invoices/:id')
+-  deleteInvoice(@Param('id') id: string): Promise<Invoice> {
++  deleteInvoice(@Param('id') id: string): Promise<InvoiceDto> {
+     return this.financeService.deleteInvoice(id);
+   }
+ 
+   @Get('invoice-lines')
+-  listInvoiceLines(): Promise<InvoiceLine[]> {
++  listInvoiceLines(): Promise<InvoiceLineDto[]> {
+     return this.financeService.listInvoiceLines();
+   }
+ 
+   @Get('invoice-lines/:id')
+-  getInvoiceLine(@Param('id') id: string): Promise<InvoiceLine | null> {
++  getInvoiceLine(@Param('id') id: string): Promise<InvoiceLineDto | null> {
+     return this.financeService.getInvoiceLine(id);
+   }
+ 
+   @Post('invoice-lines')
+   createInvoiceLine(
+-    @Body() data: Prisma.InvoiceLineCreateInput,
+-  ): Promise<InvoiceLine> {
++    @Body() data: CreateInvoiceLineRequestDto,
++  ): Promise<InvoiceLineDto> {
+     return this.financeService.createInvoiceLine(data);
+   }
+ 
+   @Put('invoice-lines/:id')
+   updateInvoiceLine(
+     @Param('id') id: string,
+-    @Body() data: Prisma.InvoiceLineUpdateInput,
+-  ): Promise<InvoiceLine> {
++    @Body() data: UpdateInvoiceLineRequestDto,
++  ): Promise<InvoiceLineDto> {
+     return this.financeService.updateInvoiceLine(id, data);
+   }
+ 
+   @Delete('invoice-lines/:id')
+-  deleteInvoiceLine(@Param('id') id: string): Promise<InvoiceLine> {
++  deleteInvoiceLine(@Param('id') id: string): Promise<InvoiceLineDto> {
+     return this.financeService.deleteInvoiceLine(id);
+   }
+ 
+   @Get('invoice-events')
+-  listInvoiceEvents(): Promise<InvoiceEvent[]> {
++  listInvoiceEvents(): Promise<InvoiceEventDto[]> {
+     return this.financeService.listInvoiceEvents();
+   }
+ 
+   @Get('invoice-events/:invoiceId/:eventId')
+   getInvoiceEvent(
+     @Param('invoiceId') invoiceId: string,
+     @Param('eventId') eventId: string,
+-  ): Promise<InvoiceEvent | null> {
++  ): Promise<InvoiceEventDto | null> {
+     return this.financeService.getInvoiceEvent(invoiceId, eventId);
+   }
+ 
+   @Post('invoice-events')
+   createInvoiceEvent(
+-    @Body() data: Prisma.InvoiceEventCreateInput,
+-  ): Promise<InvoiceEvent> {
++    @Body() data: CreateInvoiceEventRequestDto,
++  ): Promise<InvoiceEventDto> {
+     return this.financeService.createInvoiceEvent(data);
+   }
+ 
+   @Put('invoice-events/:invoiceId/:eventId')
+   updateInvoiceEvent(
+     @Param('invoiceId') invoiceId: string,
+     @Param('eventId') eventId: string,
+-    @Body() data: Prisma.InvoiceEventUpdateInput,
+-  ): Promise<InvoiceEvent> {
+-    return this.financeService.updateInvoiceEvent(invoiceId, eventId, data);
++  ): Promise<InvoiceEventDto> {
++    return this.financeService.updateInvoiceEvent(invoiceId, eventId);
+   }
+ 
+   @Delete('invoice-events/:invoiceId/:eventId')
+   deleteInvoiceEvent(
+     @Param('invoiceId') invoiceId: string,
+     @Param('eventId') eventId: string,
+-  ): Promise<InvoiceEvent> {
++  ): Promise<InvoiceEventDto> {
+     return this.financeService.deleteInvoiceEvent(invoiceId, eventId);
+   }
+ 
+   @Get('expenses')
+-  listExpenses(): Promise<Expense[]> {
++  listExpenses(): Promise<ExpenseDto[]> {
+     return this.financeService.listExpenses();
+   }
+ 
+   @Get('expenses/:id')
+-  getExpense(@Param('id') id: string): Promise<Expense | null> {
++  getExpense(@Param('id') id: string): Promise<ExpenseDto | null> {
+     return this.financeService.getExpense(id);
+   }
+ 
+   @Post('expenses')
+-  createExpense(@Body() data: Prisma.ExpenseCreateInput): Promise<Expense> {
++  createExpense(@Body() data: CreateExpenseRequestDto): Promise<ExpenseDto> {
+     return this.financeService.createExpense(data);
+   }
+ 
+   @Put('expenses/:id')
+   updateExpense(
+     @Param('id') id: string,
+-    @Body() data: Prisma.ExpenseUpdateInput,
+-  ): Promise<Expense> {
++    @Body() data: UpdateExpenseRequestDto,
++  ): Promise<ExpenseDto> {
+     return this.financeService.updateExpense(id, data);
+   }
+ 
+   @Delete('expenses/:id')
+-  deleteExpense(@Param('id') id: string): Promise<Expense> {
++  deleteExpense(@Param('id') id: string): Promise<ExpenseDto> {
+     return this.financeService.deleteExpense(id);
+   }
+ }
+diff --git a/apps/api/src/finance/finance.service.ts b/apps/api/src/finance/finance.service.ts
+index d8a42d14e2a257c408bfe88efd09e287c78afae7..5b5c0f173ef425a042c95c9a09973322f32a651d 100644
+--- a/apps/api/src/finance/finance.service.ts
++++ b/apps/api/src/finance/finance.service.ts
+@@ -1,131 +1,284 @@
+ import { Injectable } from '@nestjs/common';
++import { Prisma } from '@prisma/client';
+ import {
+-  Expense,
+-  Invoice,
+-  InvoiceEvent,
+-  InvoiceLine,
+-  Prisma,
+-} from '@prisma/client';
++  ExpenseDto,
++  InvoiceDto,
++  InvoiceEventDto,
++  InvoiceLineDto,
++} from '@colearn/shared';
+ import { PrismaService } from '../prisma/prisma.service';
++import {
++  mapExpense,
++  mapInvoice,
++  mapInvoiceEvent,
++  mapInvoiceLine,
++  toDateValue,
++  toNullableDateValue,
++} from '../mappers/shared-mappers';
++import {
++  CreateExpenseRequestDto,
++  CreateInvoiceLineRequestDto,
++  CreateInvoiceRequestDto,
++  UpdateExpenseRequestDto,
++  UpdateInvoiceLineRequestDto,
++  UpdateInvoiceRequestDto,
++} from '../dtos/finance.dto';
+ 
+ @Injectable()
+ export class FinanceService {
+   constructor(private readonly prisma: PrismaService) {}
+ 
+-  listInvoices(): Promise<Invoice[]> {
+-    return this.prisma.invoice.findMany();
++  listInvoices(): Promise<InvoiceDto[]> {
++    return this.prisma.invoice.findMany().then((invoices) => {
++      return invoices.map(mapInvoice);
++    });
+   }
+ 
+-  getInvoice(id: string): Promise<Invoice | null> {
+-    return this.prisma.invoice.findUnique({ where: { id } });
++  getInvoice(id: string): Promise<InvoiceDto | null> {
++    return this.prisma.invoice
++      .findUnique({ where: { id } })
++      .then((invoice) => (invoice ? mapInvoice(invoice) : null));
+   }
+ 
+-  createInvoice(data: Prisma.InvoiceCreateInput): Promise<Invoice> {
+-    return this.prisma.invoice.create({ data });
++  createInvoice(data: CreateInvoiceRequestDto): Promise<InvoiceDto> {
++    const prismaData: Prisma.InvoiceCreateInput = {
++      number: data.number,
++      currency: data.currency,
++      amount: data.amount,
++      vat: data.vat,
++      total: data.total,
++      issuedAt: data.issuedAt ? new Date(data.issuedAt) : undefined,
++      dueDate: new Date(data.dueDate),
++      paidAt: toNullableDateValue(data.paidAt),
++      status: data.status,
++      shineId: data.shineId,
++      client: { connect: { id: data.clientId } },
++      ...(data.projectId
++        ? { project: { connect: { id: data.projectId } } }
++        : {}),
++    };
++    return this.prisma.invoice.create({ data: prismaData }).then(mapInvoice);
+   }
+ 
+-  updateInvoice(id: string, data: Prisma.InvoiceUpdateInput): Promise<Invoice> {
+-    return this.prisma.invoice.update({ where: { id }, data });
++  updateInvoice(
++    id: string,
++    data: UpdateInvoiceRequestDto,
++  ): Promise<InvoiceDto> {
++    const prismaData: Prisma.InvoiceUpdateInput = {
++      number: data.number,
++      currency: data.currency,
++      amount: data.amount,
++      vat: data.vat,
++      total: data.total,
++      issuedAt: toDateValue(data.issuedAt),
++      dueDate: toDateValue(data.dueDate),
++      paidAt: toNullableDateValue(data.paidAt),
++      status: data.status,
++      shineId: data.shineId,
++      ...(data.clientId
++        ? { client: { connect: { id: data.clientId } } }
++        : {}),
++      ...(data.projectId === null
++        ? { project: { disconnect: true } }
++        : data.projectId
++          ? { project: { connect: { id: data.projectId } } }
++          : {}),
++    };
++    return this.prisma.invoice
++      .update({ where: { id }, data: prismaData })
++      .then(mapInvoice);
+   }
+ 
+-  deleteInvoice(id: string): Promise<Invoice> {
+-    return this.prisma.invoice.delete({ where: { id } });
++  deleteInvoice(id: string): Promise<InvoiceDto> {
++    return this.prisma.invoice.delete({ where: { id } }).then(mapInvoice);
+   }
+ 
+-  listInvoiceLines(): Promise<InvoiceLine[]> {
+-    return this.prisma.invoiceLine.findMany();
++  listInvoiceLines(): Promise<InvoiceLineDto[]> {
++    return this.prisma.invoiceLine
++      .findMany()
++      .then((lines) => lines.map(mapInvoiceLine));
+   }
+ 
+-  getInvoiceLine(id: string): Promise<InvoiceLine | null> {
+-    return this.prisma.invoiceLine.findUnique({ where: { id } });
++  getInvoiceLine(id: string): Promise<InvoiceLineDto | null> {
++    return this.prisma.invoiceLine
++      .findUnique({ where: { id } })
++      .then((line) => (line ? mapInvoiceLine(line) : null));
+   }
+ 
+-  createInvoiceLine(data: Prisma.InvoiceLineCreateInput): Promise<InvoiceLine> {
+-    return this.prisma.invoiceLine.create({ data });
++  createInvoiceLine(
++    data: CreateInvoiceLineRequestDto,
++  ): Promise<InvoiceLineDto> {
++    const prismaData: Prisma.InvoiceLineCreateInput = {
++      invoice: { connect: { id: data.invoiceId } },
++      label: data.label,
++      quantity: data.quantity,
++      unit: data.unit,
++      unitPrice: data.unitPrice,
++      vatRate: data.vatRate,
++      total: data.total,
++      ...(data.eventId ? { event: { connect: { id: data.eventId } } } : {}),
++      ...(data.projectId
++        ? { project: { connect: { id: data.projectId } } }
++        : {}),
++    };
++    return this.prisma.invoiceLine
++      .create({ data: prismaData })
++      .then(mapInvoiceLine);
+   }
+ 
+   updateInvoiceLine(
+     id: string,
+-    data: Prisma.InvoiceLineUpdateInput,
+-  ): Promise<InvoiceLine> {
+-    return this.prisma.invoiceLine.update({ where: { id }, data });
++    data: UpdateInvoiceLineRequestDto,
++  ): Promise<InvoiceLineDto> {
++    const prismaData: Prisma.InvoiceLineUpdateInput = {
++      ...(data.invoiceId
++        ? { invoice: { connect: { id: data.invoiceId } } }
++        : {}),
++      label: data.label,
++      quantity: data.quantity,
++      unit: data.unit,
++      unitPrice: data.unitPrice,
++      vatRate: data.vatRate,
++      total: data.total,
++      ...(data.eventId === null
++        ? { event: { disconnect: true } }
++        : data.eventId
++          ? { event: { connect: { id: data.eventId } } }
++          : {}),
++      ...(data.projectId === null
++        ? { project: { disconnect: true } }
++        : data.projectId
++          ? { project: { connect: { id: data.projectId } } }
++          : {}),
++    };
++    return this.prisma.invoiceLine
++      .update({ where: { id }, data: prismaData })
++      .then(mapInvoiceLine);
+   }
+ 
+-  deleteInvoiceLine(id: string): Promise<InvoiceLine> {
+-    return this.prisma.invoiceLine.delete({ where: { id } });
++  deleteInvoiceLine(id: string): Promise<InvoiceLineDto> {
++    return this.prisma.invoiceLine
++      .delete({ where: { id } })
++      .then(mapInvoiceLine);
+   }
+ 
+-  listInvoiceEvents(): Promise<InvoiceEvent[]> {
+-    return this.prisma.invoiceEvent.findMany();
++  listInvoiceEvents(): Promise<InvoiceEventDto[]> {
++    return this.prisma.invoiceEvent
++      .findMany()
++      .then((events) => events.map(mapInvoiceEvent));
+   }
+ 
+   getInvoiceEvent(
+     invoiceId: string,
+     eventId: string,
+-  ): Promise<InvoiceEvent | null> {
+-    return this.prisma.invoiceEvent.findUnique({
+-      where: {
+-        invoiceId_eventId: {
+-          invoiceId,
+-          eventId,
++  ): Promise<InvoiceEventDto | null> {
++    return this.prisma.invoiceEvent
++      .findUnique({
++        where: {
++          invoiceId_eventId: {
++            invoiceId,
++            eventId,
++          },
+         },
+-      },
+-    });
++      })
++      .then((event) => (event ? mapInvoiceEvent(event) : null));
+   }
+ 
+   createInvoiceEvent(
+-    data: Prisma.InvoiceEventCreateInput,
+-  ): Promise<InvoiceEvent> {
+-    return this.prisma.invoiceEvent.create({ data });
++    data: CreateInvoiceEventRequestDto,
++  ): Promise<InvoiceEventDto> {
++    const prismaData: Prisma.InvoiceEventCreateInput = {
++      invoice: { connect: { id: data.invoiceId } },
++      event: { connect: { id: data.eventId } },
++    };
++    return this.prisma.invoiceEvent
++      .create({ data: prismaData })
++      .then(mapInvoiceEvent);
+   }
+ 
+   updateInvoiceEvent(
+     invoiceId: string,
+     eventId: string,
+-    data: Prisma.InvoiceEventUpdateInput,
+-  ): Promise<InvoiceEvent> {
+-    return this.prisma.invoiceEvent.update({
+-      where: {
+-        invoiceId_eventId: {
+-          invoiceId,
+-          eventId,
++  ): Promise<InvoiceEventDto> {
++    return this.prisma.invoiceEvent
++      .update({
++        where: {
++          invoiceId_eventId: {
++            invoiceId,
++            eventId,
++          },
+         },
+-      },
+-      data,
+-    });
++        data: {},
++      })
++      .then(mapInvoiceEvent);
+   }
+ 
+   deleteInvoiceEvent(
+     invoiceId: string,
+     eventId: string,
+-  ): Promise<InvoiceEvent> {
+-    return this.prisma.invoiceEvent.delete({
+-      where: {
+-        invoiceId_eventId: {
+-          invoiceId,
+-          eventId,
++  ): Promise<InvoiceEventDto> {
++    return this.prisma.invoiceEvent
++      .delete({
++        where: {
++          invoiceId_eventId: {
++            invoiceId,
++            eventId,
++          },
+         },
+-      },
+-    });
++      })
++      .then(mapInvoiceEvent);
+   }
+ 
+-  listExpenses(): Promise<Expense[]> {
+-    return this.prisma.expense.findMany();
++  listExpenses(): Promise<ExpenseDto[]> {
++    return this.prisma.expense.findMany().then((expenses) => {
++      return expenses.map(mapExpense);
++    });
+   }
+ 
+-  getExpense(id: string): Promise<Expense | null> {
+-    return this.prisma.expense.findUnique({ where: { id } });
++  getExpense(id: string): Promise<ExpenseDto | null> {
++    return this.prisma.expense
++      .findUnique({ where: { id } })
++      .then((expense) => (expense ? mapExpense(expense) : null));
+   }
+ 
+-  createExpense(data: Prisma.ExpenseCreateInput): Promise<Expense> {
+-    return this.prisma.expense.create({ data });
++  createExpense(data: CreateExpenseRequestDto): Promise<ExpenseDto> {
++    const prismaData: Prisma.ExpenseCreateInput = {
++      description: data.description,
++      amount: data.amount,
++      currency: data.currency,
++      date: new Date(data.date),
++      category: data.category,
++      shineId: data.shineId,
++      ...(data.projectId
++        ? { project: { connect: { id: data.projectId } } }
++        : {}),
++    };
++    return this.prisma.expense.create({ data: prismaData }).then(mapExpense);
+   }
+ 
+-  updateExpense(id: string, data: Prisma.ExpenseUpdateInput): Promise<Expense> {
+-    return this.prisma.expense.update({ where: { id }, data });
++  updateExpense(
++    id: string,
++    data: UpdateExpenseRequestDto,
++  ): Promise<ExpenseDto> {
++    const prismaData: Prisma.ExpenseUpdateInput = {
++      description: data.description,
++      amount: data.amount,
++      currency: data.currency,
++      date: toDateValue(data.date),
++      category: data.category,
++      shineId: data.shineId,
++      ...(data.projectId === null
++        ? { project: { disconnect: true } }
++        : data.projectId
++          ? { project: { connect: { id: data.projectId } } }
++          : {}),
++    };
++    return this.prisma.expense
++      .update({ where: { id }, data: prismaData })
++      .then(mapExpense);
+   }
+ 
+-  deleteExpense(id: string): Promise<Expense> {
+-    return this.prisma.expense.delete({ where: { id } });
++  deleteExpense(id: string): Promise<ExpenseDto> {
++    return this.prisma.expense.delete({ where: { id } }).then(mapExpense);
+   }
+ }
+diff --git a/apps/api/src/main.ts b/apps/api/src/main.ts
+index ec28e94f87e939ce4dff8bc9e0235b6caa0b62ff..86506b4c088de286e0383e42ffebd7bba0f98a19 100644
+--- a/apps/api/src/main.ts
++++ b/apps/api/src/main.ts
+@@ -1,14 +1,22 @@
++import { ValidationPipe } from '@nestjs/common';
+ import { NestFactory } from '@nestjs/core';
+ import { AppModule } from './app.module';
+ 
+ async function bootstrap() {
+   const app = await NestFactory.create(AppModule);
+ 
+   app.enableCors({
+     origin: 'http://localhost:3000',
+     credentials: true,
+   });
+ 
++  app.useGlobalPipes(
++    new ValidationPipe({
++      whitelist: true,
++      transform: true,
++    }),
++  );
++
+   await app.listen(3001);
+ }
+ bootstrap();
+diff --git a/apps/api/src/mappers/shared-mappers.ts b/apps/api/src/mappers/shared-mappers.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..62f45641b683f8ab48ab14b12506e4cd8ac1c8a5
+--- /dev/null
++++ b/apps/api/src/mappers/shared-mappers.ts
+@@ -0,0 +1,255 @@
++import {
++  Client,
++  ClientNote,
++  Contact,
++  Contract,
++  CourseEventMeta,
++  CourseMaterial,
++  Credential,
++  Event,
++  Expense,
++  Invoice,
++  InvoiceEvent,
++  InvoiceLine,
++  Prisma,
++  Project,
++  Reminder,
++  Task,
++} from '@prisma/client';
++import {
++  ClientDto,
++  ClientNoteDto,
++  ContactDto,
++  ContractDto,
++  CourseEventMetaDto,
++  CourseMaterialDto,
++  CredentialDto,
++  EventDto,
++  ExpenseDto,
++  InvoiceDto,
++  InvoiceEventDto,
++  InvoiceLineDto,
++  ProjectDto,
++  ReminderDto,
++  TaskDto,
++} from '@colearn/shared';
++
++const toDateTimeString = (value: Date): string => value.toISOString();
++
++const toNullableDateTimeString = (value?: Date | null): string | null =>
++  value ? value.toISOString() : null;
++
++const toDecimalString = (value: Prisma.Decimal | number | string): string =>
++  value.toString();
++
++export const mapClient = (client: Client): ClientDto => ({
++  id: client.id,
++  name: client.name,
++  type: client.type,
++  status: client.status,
++  email: client.email,
++  phone: client.phone,
++  address: client.address,
++  vatNumber: client.vatNumber,
++  externalLinks: client.externalLinks,
++  createdAt: toDateTimeString(client.createdAt),
++  updatedAt: toDateTimeString(client.updatedAt),
++});
++
++export const mapContact = (contact: Contact): ContactDto => ({
++  id: contact.id,
++  name: contact.name,
++  role: contact.role,
++  email: contact.email,
++  phone: contact.phone,
++  clientId: contact.clientId,
++  createdAt: toDateTimeString(contact.createdAt),
++  updatedAt: toDateTimeString(contact.updatedAt),
++});
++
++export const mapClientNote = (note: ClientNote): ClientNoteDto => ({
++  id: note.id,
++  clientId: note.clientId,
++  content: note.content,
++  createdAt: toDateTimeString(note.createdAt),
++});
++
++export const mapReminder = (reminder: Reminder): ReminderDto => ({
++  id: reminder.id,
++  clientId: reminder.clientId,
++  title: reminder.title,
++  dueAt: toDateTimeString(reminder.dueAt),
++  isDone: reminder.isDone,
++  projectId: reminder.projectId,
++  invoiceId: reminder.invoiceId,
++  createdAt: toDateTimeString(reminder.createdAt),
++  updatedAt: toDateTimeString(reminder.updatedAt),
++});
++
++export const mapProject = (project: Project): ProjectDto => ({
++  id: project.id,
++  name: project.name,
++  description: project.description,
++  status: project.status,
++  clientId: project.clientId,
++  createdAt: toDateTimeString(project.createdAt),
++  updatedAt: toDateTimeString(project.updatedAt),
++});
++
++export const mapTask = (task: Task): TaskDto => ({
++  id: task.id,
++  title: task.title,
++  description: task.description,
++  status: task.status,
++  priority: task.priority,
++  dueDate: toNullableDateTimeString(task.dueDate),
++  projectId: task.projectId,
++  createdAt: toDateTimeString(task.createdAt),
++  updatedAt: toDateTimeString(task.updatedAt),
++});
++
++export const mapCredential = (credential: Credential): CredentialDto => ({
++  id: credential.id,
++  name: credential.name,
++  type: credential.type,
++  login: credential.login,
++  encryptedValue: credential.encryptedValue,
++  encryptionMeta: credential.encryptionMeta,
++  projectId: credential.projectId,
++  createdAt: toDateTimeString(credential.createdAt),
++  updatedAt: toDateTimeString(credential.updatedAt),
++});
++
++export const mapEvent = (event: Event): EventDto => ({
++  id: event.id,
++  title: event.title,
++  start: toDateTimeString(event.start),
++  end: toDateTimeString(event.end),
++  type: event.type,
++  source: event.source,
++  externalId: event.externalId,
++  externalUrl: event.externalUrl,
++  clientId: event.clientId,
++  projectId: event.projectId,
++  taskId: event.taskId,
++  courseMaterialId: event.courseMaterialId,
++  createdAt: toDateTimeString(event.createdAt),
++  updatedAt: toDateTimeString(event.updatedAt),
++});
++
++export const mapCourseMaterial = (
++  material: CourseMaterial,
++): CourseMaterialDto => ({
++  id: material.id,
++  name: material.name,
++  slidesUrl: material.slidesUrl,
++  repoUrl: material.repoUrl,
++  exercises: material.exercises,
++  createdAt: toDateTimeString(material.createdAt),
++  updatedAt: toDateTimeString(material.updatedAt),
++});
++
++export const mapCourseEventMeta = (
++  meta: CourseEventMeta,
++): CourseEventMetaDto => ({
++  eventId: meta.eventId,
++  isSigned: meta.isSigned,
++  materialsSent: meta.materialsSent,
++  isBilled: meta.isBilled,
++  room: meta.room,
++  className: meta.className,
++  visioLink: meta.visioLink,
++  updatedAt: toDateTimeString(meta.updatedAt),
++});
++
++export const mapInvoice = (invoice: Invoice): InvoiceDto => ({
++  id: invoice.id,
++  number: invoice.number,
++  currency: invoice.currency,
++  amount: toDecimalString(invoice.amount),
++  vat: toDecimalString(invoice.vat),
++  total: toDecimalString(invoice.total),
++  issuedAt: toDateTimeString(invoice.issuedAt),
++  dueDate: toDateTimeString(invoice.dueDate),
++  paidAt: toNullableDateTimeString(invoice.paidAt),
++  status: invoice.status,
++  shineId: invoice.shineId,
++  clientId: invoice.clientId,
++  projectId: invoice.projectId,
++  createdAt: toDateTimeString(invoice.createdAt),
++  updatedAt: toDateTimeString(invoice.updatedAt),
++});
++
++export const mapInvoiceLine = (line: InvoiceLine): InvoiceLineDto => ({
++  id: line.id,
++  invoiceId: line.invoiceId,
++  label: line.label,
++  quantity: toDecimalString(line.quantity),
++  unit: line.unit,
++  unitPrice: toDecimalString(line.unitPrice),
++  vatRate: line.vatRate ? toDecimalString(line.vatRate) : null,
++  total: toDecimalString(line.total),
++  eventId: line.eventId,
++  projectId: line.projectId,
++});
++
++export const mapInvoiceEvent = (
++  invoiceEvent: InvoiceEvent,
++): InvoiceEventDto => ({
++  invoiceId: invoiceEvent.invoiceId,
++  eventId: invoiceEvent.eventId,
++});
++
++export const mapExpense = (expense: Expense): ExpenseDto => ({
++  id: expense.id,
++  description: expense.description,
++  amount: toDecimalString(expense.amount),
++  currency: expense.currency,
++  date: toDateTimeString(expense.date),
++  category: expense.category,
++  shineId: expense.shineId,
++  projectId: expense.projectId,
++  createdAt: toDateTimeString(expense.createdAt),
++});
++
++export const mapContract = (contract: Contract): ContractDto => ({
++  id: contract.id,
++  title: contract.title,
++  filePath: contract.filePath,
++  signedAt: toNullableDateTimeString(contract.signedAt),
++  expiresAt: toNullableDateTimeString(contract.expiresAt),
++  clientId: contract.clientId,
++  createdAt: toDateTimeString(contract.createdAt),
++  updatedAt: toDateTimeString(contract.updatedAt),
++});
++
++export const toDateValue = (value?: string): Date | undefined => {
++  if (value === undefined) {
++    return undefined;
++  }
++  return new Date(value);
++};
++
++export const toNullableDateValue = (
++  value?: string | null,
++): Date | null | undefined => {
++  if (value === undefined) {
++    return undefined;
++  }
++  if (value === null) {
++    return null;
++  }
++  return new Date(value);
++};
++
++export const toJsonInput = (
++  value?: Record<string, unknown> | null,
++): Prisma.InputJsonValue | Prisma.JsonNull | undefined => {
++  if (value === undefined) {
++    return undefined;
++  }
++  if (value === null) {
++    return Prisma.JsonNull;
++  }
++  return value as Prisma.InputJsonValue;
++};
+diff --git a/apps/api/src/projects/projects.controller.ts b/apps/api/src/projects/projects.controller.ts
+index 49555412287af604e07b56b157211d8863266454..970f14672d266f5c329562f30159980bb907e5e0 100644
+--- a/apps/api/src/projects/projects.controller.ts
++++ b/apps/api/src/projects/projects.controller.ts
+@@ -1,102 +1,104 @@
+-import {
+-  Body,
+-  Controller,
+-  Delete,
+-  Get,
+-  Param,
+-  Post,
+-  Put,
+-} from '@nestjs/common';
+-import { Credential, Prisma, Project, Task } from '@prisma/client';
++import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
++import { CredentialDto, ProjectDto, TaskDto } from '@colearn/shared';
+ import { ProjectsService } from './projects.service';
++import {
++  CreateCredentialRequestDto,
++  CreateProjectRequestDto,
++  CreateTaskRequestDto,
++  UpdateCredentialRequestDto,
++  UpdateProjectRequestDto,
++  UpdateTaskRequestDto,
++} from '../dtos/projects.dto';
+ 
+ @Controller('projects')
+ export class ProjectsController {
+   constructor(private readonly projectsService: ProjectsService) {}
+ 
+   @Get('projects')
+-  listProjects(): Promise<Project[]> {
++  listProjects(): Promise<ProjectDto[]> {
+     return this.projectsService.listProjects();
+   }
+ 
+   @Get('projects/:id')
+-  getProject(@Param('id') id: string): Promise<Project | null> {
++  getProject(@Param('id') id: string): Promise<ProjectDto | null> {
+     return this.projectsService.getProject(id);
+   }
+ 
+   @Post('projects')
+-  createProject(@Body() data: Prisma.ProjectCreateInput): Promise<Project> {
++  createProject(
++    @Body() data: CreateProjectRequestDto,
++  ): Promise<ProjectDto> {
+     return this.projectsService.createProject(data);
+   }
+ 
+   @Put('projects/:id')
+   updateProject(
+     @Param('id') id: string,
+-    @Body() data: Prisma.ProjectUpdateInput,
+-  ): Promise<Project> {
++    @Body() data: UpdateProjectRequestDto,
++  ): Promise<ProjectDto> {
+     return this.projectsService.updateProject(id, data);
+   }
+ 
+   @Delete('projects/:id')
+-  deleteProject(@Param('id') id: string): Promise<Project> {
++  deleteProject(@Param('id') id: string): Promise<ProjectDto> {
+     return this.projectsService.deleteProject(id);
+   }
+ 
+   @Get('tasks')
+-  listTasks(): Promise<Task[]> {
++  listTasks(): Promise<TaskDto[]> {
+     return this.projectsService.listTasks();
+   }
+ 
+   @Get('tasks/:id')
+-  getTask(@Param('id') id: string): Promise<Task | null> {
++  getTask(@Param('id') id: string): Promise<TaskDto | null> {
+     return this.projectsService.getTask(id);
+   }
+ 
+   @Post('tasks')
+-  createTask(@Body() data: Prisma.TaskCreateInput): Promise<Task> {
++  createTask(@Body() data: CreateTaskRequestDto): Promise<TaskDto> {
+     return this.projectsService.createTask(data);
+   }
+ 
+   @Put('tasks/:id')
+   updateTask(
+     @Param('id') id: string,
+-    @Body() data: Prisma.TaskUpdateInput,
+-  ): Promise<Task> {
++    @Body() data: UpdateTaskRequestDto,
++  ): Promise<TaskDto> {
+     return this.projectsService.updateTask(id, data);
+   }
+ 
+   @Delete('tasks/:id')
+-  deleteTask(@Param('id') id: string): Promise<Task> {
++  deleteTask(@Param('id') id: string): Promise<TaskDto> {
+     return this.projectsService.deleteTask(id);
+   }
+ 
+   @Get('credentials')
+-  listCredentials(): Promise<Credential[]> {
++  listCredentials(): Promise<CredentialDto[]> {
+     return this.projectsService.listCredentials();
+   }
+ 
+   @Get('credentials/:id')
+-  getCredential(@Param('id') id: string): Promise<Credential | null> {
++  getCredential(@Param('id') id: string): Promise<CredentialDto | null> {
+     return this.projectsService.getCredential(id);
+   }
+ 
+   @Post('credentials')
+   createCredential(
+-    @Body() data: Prisma.CredentialCreateInput,
+-  ): Promise<Credential> {
++    @Body() data: CreateCredentialRequestDto,
++  ): Promise<CredentialDto> {
+     return this.projectsService.createCredential(data);
+   }
+ 
+   @Put('credentials/:id')
+   updateCredential(
+     @Param('id') id: string,
+-    @Body() data: Prisma.CredentialUpdateInput,
+-  ): Promise<Credential> {
++    @Body() data: UpdateCredentialRequestDto,
++  ): Promise<CredentialDto> {
+     return this.projectsService.updateCredential(id, data);
+   }
+ 
+   @Delete('credentials/:id')
+-  deleteCredential(@Param('id') id: string): Promise<Credential> {
++  deleteCredential(@Param('id') id: string): Promise<CredentialDto> {
+     return this.projectsService.deleteCredential(id);
+   }
+ }
+diff --git a/apps/api/src/projects/projects.service.ts b/apps/api/src/projects/projects.service.ts
+index 63668738ac333dde9930f160f6686249f8eaa903..348661c276be3ced6071a4de1e685c1f5fd4a105 100644
+--- a/apps/api/src/projects/projects.service.ts
++++ b/apps/api/src/projects/projects.service.ts
+@@ -1,71 +1,174 @@
+ import { Injectable } from '@nestjs/common';
+-import { Credential, Prisma, Project, Task } from '@prisma/client';
++import { Prisma } from '@prisma/client';
++import { CredentialDto, ProjectDto, TaskDto } from '@colearn/shared';
+ import { PrismaService } from '../prisma/prisma.service';
++import {
++  mapCredential,
++  mapProject,
++  mapTask,
++  toJsonInput,
++  toNullableDateValue,
++} from '../mappers/shared-mappers';
++import {
++  CreateCredentialRequestDto,
++  CreateProjectRequestDto,
++  CreateTaskRequestDto,
++  UpdateCredentialRequestDto,
++  UpdateProjectRequestDto,
++  UpdateTaskRequestDto,
++} from '../dtos/projects.dto';
+ 
+ @Injectable()
+ export class ProjectsService {
+   constructor(private readonly prisma: PrismaService) {}
+ 
+-  listProjects(): Promise<Project[]> {
+-    return this.prisma.project.findMany();
++  listProjects(): Promise<ProjectDto[]> {
++    return this.prisma.project.findMany().then((projects) => {
++      return projects.map(mapProject);
++    });
+   }
+ 
+-  getProject(id: string): Promise<Project | null> {
+-    return this.prisma.project.findUnique({ where: { id } });
++  getProject(id: string): Promise<ProjectDto | null> {
++    return this.prisma.project
++      .findUnique({ where: { id } })
++      .then((project) => (project ? mapProject(project) : null));
+   }
+ 
+-  createProject(data: Prisma.ProjectCreateInput): Promise<Project> {
+-    return this.prisma.project.create({ data });
++  createProject(data: CreateProjectRequestDto): Promise<ProjectDto> {
++    const prismaData: Prisma.ProjectCreateInput = {
++      name: data.name,
++      description: data.description,
++      status: data.status,
++      client: {
++        connect: { id: data.clientId },
++      },
++    };
++    return this.prisma.project
++      .create({ data: prismaData })
++      .then(mapProject);
+   }
+ 
+-  updateProject(id: string, data: Prisma.ProjectUpdateInput): Promise<Project> {
+-    return this.prisma.project.update({ where: { id }, data });
++  updateProject(
++    id: string,
++    data: UpdateProjectRequestDto,
++  ): Promise<ProjectDto> {
++    const prismaData: Prisma.ProjectUpdateInput = {
++      name: data.name,
++      description: data.description,
++      status: data.status,
++      ...(data.clientId
++        ? {
++            client: { connect: { id: data.clientId } },
++          }
++        : {}),
++    };
++    return this.prisma.project
++      .update({ where: { id }, data: prismaData })
++      .then(mapProject);
+   }
+ 
+-  deleteProject(id: string): Promise<Project> {
+-    return this.prisma.project.delete({ where: { id } });
++  deleteProject(id: string): Promise<ProjectDto> {
++    return this.prisma.project.delete({ where: { id } }).then(mapProject);
+   }
+ 
+-  listTasks(): Promise<Task[]> {
+-    return this.prisma.task.findMany();
++  listTasks(): Promise<TaskDto[]> {
++    return this.prisma.task.findMany().then((tasks) => tasks.map(mapTask));
+   }
+ 
+-  getTask(id: string): Promise<Task | null> {
+-    return this.prisma.task.findUnique({ where: { id } });
++  getTask(id: string): Promise<TaskDto | null> {
++    return this.prisma.task
++      .findUnique({ where: { id } })
++      .then((task) => (task ? mapTask(task) : null));
+   }
+ 
+-  createTask(data: Prisma.TaskCreateInput): Promise<Task> {
+-    return this.prisma.task.create({ data });
++  createTask(data: CreateTaskRequestDto): Promise<TaskDto> {
++    const prismaData: Prisma.TaskCreateInput = {
++      title: data.title,
++      description: data.description,
++      status: data.status,
++      priority: data.priority,
++      dueDate: toNullableDateValue(data.dueDate),
++      project: {
++        connect: { id: data.projectId },
++      },
++    };
++    return this.prisma.task.create({ data: prismaData }).then(mapTask);
+   }
+ 
+-  updateTask(id: string, data: Prisma.TaskUpdateInput): Promise<Task> {
+-    return this.prisma.task.update({ where: { id }, data });
++  updateTask(id: string, data: UpdateTaskRequestDto): Promise<TaskDto> {
++    const prismaData: Prisma.TaskUpdateInput = {
++      title: data.title,
++      description: data.description,
++      status: data.status,
++      priority: data.priority,
++      dueDate: toNullableDateValue(data.dueDate),
++      ...(data.projectId
++        ? {
++            project: { connect: { id: data.projectId } },
++          }
++        : {}),
++    };
++    return this.prisma.task
++      .update({ where: { id }, data: prismaData })
++      .then(mapTask);
+   }
+ 
+-  deleteTask(id: string): Promise<Task> {
+-    return this.prisma.task.delete({ where: { id } });
++  deleteTask(id: string): Promise<TaskDto> {
++    return this.prisma.task.delete({ where: { id } }).then(mapTask);
+   }
+ 
+-  listCredentials(): Promise<Credential[]> {
+-    return this.prisma.credential.findMany();
++  listCredentials(): Promise<CredentialDto[]> {
++    return this.prisma.credential
++      .findMany()
++      .then((credentials) => credentials.map(mapCredential));
+   }
+ 
+-  getCredential(id: string): Promise<Credential | null> {
+-    return this.prisma.credential.findUnique({ where: { id } });
++  getCredential(id: string): Promise<CredentialDto | null> {
++    return this.prisma.credential
++      .findUnique({ where: { id } })
++      .then((credential) => (credential ? mapCredential(credential) : null));
+   }
+ 
+-  createCredential(data: Prisma.CredentialCreateInput): Promise<Credential> {
+-    return this.prisma.credential.create({ data });
++  createCredential(
++    data: CreateCredentialRequestDto,
++  ): Promise<CredentialDto> {
++    const prismaData: Prisma.CredentialCreateInput = {
++      name: data.name,
++      type: data.type,
++      login: data.login,
++      encryptedValue: data.encryptedValue,
++      encryptionMeta: toJsonInput(data.encryptionMeta),
++      project: {
++        connect: { id: data.projectId },
++      },
++    };
++    return this.prisma.credential
++      .create({ data: prismaData })
++      .then(mapCredential);
+   }
+ 
+   updateCredential(
+     id: string,
+-    data: Prisma.CredentialUpdateInput,
+-  ): Promise<Credential> {
+-    return this.prisma.credential.update({ where: { id }, data });
++    data: UpdateCredentialRequestDto,
++  ): Promise<CredentialDto> {
++    const prismaData: Prisma.CredentialUpdateInput = {
++      name: data.name,
++      type: data.type,
++      login: data.login,
++      encryptedValue: data.encryptedValue,
++      encryptionMeta: toJsonInput(data.encryptionMeta),
++      ...(data.projectId
++        ? {
++            project: { connect: { id: data.projectId } },
++          }
++        : {}),
++    };
++    return this.prisma.credential
++      .update({ where: { id }, data: prismaData })
++      .then(mapCredential);
+   }
+ 
+-  deleteCredential(id: string): Promise<Credential> {
+-    return this.prisma.credential.delete({ where: { id } });
++  deleteCredential(id: string): Promise<CredentialDto> {
++    return this.prisma.credential.delete({ where: { id } }).then(mapCredential);
+   }
+ }

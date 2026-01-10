@@ -1,131 +1,283 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import {
-  Expense,
-  Invoice,
-  InvoiceEvent,
-  InvoiceLine,
-  Prisma,
-} from '@prisma/client';
+  ExpenseDto,
+  InvoiceDto,
+  InvoiceEventDto,
+  InvoiceLineDto,
+} from '@colearn/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  mapExpense,
+  mapInvoice,
+  mapInvoiceEvent,
+  mapInvoiceLine,
+  toDateValue,
+  toNullableDateValue,
+} from '../mappers/shared-mappers';
+import {
+  CreateExpenseRequestDto,
+  CreateInvoiceLineRequestDto,
+  CreateInvoiceRequestDto,
+  CreateInvoiceEventRequestDto,
+  UpdateExpenseRequestDto,
+  UpdateInvoiceLineRequestDto,
+  UpdateInvoiceRequestDto,
+} from '../dtos/finance.dto';
 
 @Injectable()
 export class FinanceService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listInvoices(): Promise<Invoice[]> {
-    return this.prisma.invoice.findMany();
+  listInvoices(): Promise<InvoiceDto[]> {
+    return this.prisma.invoice.findMany().then((invoices) => {
+      return invoices.map(mapInvoice);
+    });
   }
 
-  getInvoice(id: string): Promise<Invoice | null> {
-    return this.prisma.invoice.findUnique({ where: { id } });
+  getInvoice(id: string): Promise<InvoiceDto | null> {
+    return this.prisma.invoice
+      .findUnique({ where: { id } })
+      .then((invoice) => (invoice ? mapInvoice(invoice) : null));
   }
 
-  createInvoice(data: Prisma.InvoiceCreateInput): Promise<Invoice> {
-    return this.prisma.invoice.create({ data });
+  createInvoice(data: CreateInvoiceRequestDto): Promise<InvoiceDto> {
+    const prismaData: Prisma.InvoiceCreateInput = {
+      number: data.number,
+      currency: data.currency,
+      amount: data.amount,
+      vat: data.vat,
+      total: data.total,
+      issuedAt: data.issuedAt ? new Date(data.issuedAt) : undefined,
+      dueDate: new Date(data.dueDate),
+      paidAt: toNullableDateValue(data.paidAt),
+      status: data.status,
+      shineId: data.shineId,
+      client: { connect: { id: data.clientId } },
+      ...(data.projectId
+        ? { project: { connect: { id: data.projectId } } }
+        : {}),
+    };
+    return this.prisma.invoice.create({ data: prismaData }).then(mapInvoice);
   }
 
-  updateInvoice(id: string, data: Prisma.InvoiceUpdateInput): Promise<Invoice> {
-    return this.prisma.invoice.update({ where: { id }, data });
+  updateInvoice(
+    id: string,
+    data: UpdateInvoiceRequestDto,
+  ): Promise<InvoiceDto> {
+    const prismaData: Prisma.InvoiceUpdateInput = {
+      number: data.number,
+      currency: data.currency,
+      amount: data.amount,
+      vat: data.vat,
+      total: data.total,
+      issuedAt: toDateValue(data.issuedAt),
+      dueDate: toDateValue(data.dueDate),
+      paidAt: toNullableDateValue(data.paidAt),
+      status: data.status,
+      shineId: data.shineId,
+      ...(data.clientId ? { client: { connect: { id: data.clientId } } } : {}),
+      ...(data.projectId === null
+        ? { project: { disconnect: true } }
+        : data.projectId
+          ? { project: { connect: { id: data.projectId } } }
+          : {}),
+    };
+    return this.prisma.invoice
+      .update({ where: { id }, data: prismaData })
+      .then(mapInvoice);
   }
 
-  deleteInvoice(id: string): Promise<Invoice> {
-    return this.prisma.invoice.delete({ where: { id } });
+  deleteInvoice(id: string): Promise<InvoiceDto> {
+    return this.prisma.invoice.delete({ where: { id } }).then(mapInvoice);
   }
 
-  listInvoiceLines(): Promise<InvoiceLine[]> {
-    return this.prisma.invoiceLine.findMany();
+  listInvoiceLines(): Promise<InvoiceLineDto[]> {
+    return this.prisma.invoiceLine
+      .findMany()
+      .then((lines) => lines.map(mapInvoiceLine));
   }
 
-  getInvoiceLine(id: string): Promise<InvoiceLine | null> {
-    return this.prisma.invoiceLine.findUnique({ where: { id } });
+  getInvoiceLine(id: string): Promise<InvoiceLineDto | null> {
+    return this.prisma.invoiceLine
+      .findUnique({ where: { id } })
+      .then((line) => (line ? mapInvoiceLine(line) : null));
   }
 
-  createInvoiceLine(data: Prisma.InvoiceLineCreateInput): Promise<InvoiceLine> {
-    return this.prisma.invoiceLine.create({ data });
+  createInvoiceLine(
+    data: CreateInvoiceLineRequestDto,
+  ): Promise<InvoiceLineDto> {
+    const prismaData: Prisma.InvoiceLineCreateInput = {
+      invoice: { connect: { id: data.invoiceId } },
+      label: data.label,
+      quantity: data.quantity,
+      unit: data.unit,
+      unitPrice: data.unitPrice,
+      vatRate: data.vatRate,
+      total: data.total,
+      ...(data.eventId ? { event: { connect: { id: data.eventId } } } : {}),
+      ...(data.projectId
+        ? { project: { connect: { id: data.projectId } } }
+        : {}),
+    };
+    return this.prisma.invoiceLine
+      .create({ data: prismaData })
+      .then(mapInvoiceLine);
   }
 
   updateInvoiceLine(
     id: string,
-    data: Prisma.InvoiceLineUpdateInput,
-  ): Promise<InvoiceLine> {
-    return this.prisma.invoiceLine.update({ where: { id }, data });
+    data: UpdateInvoiceLineRequestDto,
+  ): Promise<InvoiceLineDto> {
+    const prismaData: Prisma.InvoiceLineUpdateInput = {
+      ...(data.invoiceId
+        ? { invoice: { connect: { id: data.invoiceId } } }
+        : {}),
+      label: data.label,
+      quantity: data.quantity,
+      unit: data.unit,
+      unitPrice: data.unitPrice,
+      vatRate: data.vatRate,
+      total: data.total,
+      ...(data.eventId === null
+        ? { event: { disconnect: true } }
+        : data.eventId
+          ? { event: { connect: { id: data.eventId } } }
+          : {}),
+      ...(data.projectId === null
+        ? { project: { disconnect: true } }
+        : data.projectId
+          ? { project: { connect: { id: data.projectId } } }
+          : {}),
+    };
+    return this.prisma.invoiceLine
+      .update({ where: { id }, data: prismaData })
+      .then(mapInvoiceLine);
   }
 
-  deleteInvoiceLine(id: string): Promise<InvoiceLine> {
-    return this.prisma.invoiceLine.delete({ where: { id } });
+  deleteInvoiceLine(id: string): Promise<InvoiceLineDto> {
+    return this.prisma.invoiceLine
+      .delete({ where: { id } })
+      .then(mapInvoiceLine);
   }
 
-  listInvoiceEvents(): Promise<InvoiceEvent[]> {
-    return this.prisma.invoiceEvent.findMany();
+  listInvoiceEvents(): Promise<InvoiceEventDto[]> {
+    return this.prisma.invoiceEvent
+      .findMany()
+      .then((events) => events.map(mapInvoiceEvent));
   }
 
   getInvoiceEvent(
     invoiceId: string,
     eventId: string,
-  ): Promise<InvoiceEvent | null> {
-    return this.prisma.invoiceEvent.findUnique({
-      where: {
-        invoiceId_eventId: {
-          invoiceId,
-          eventId,
+  ): Promise<InvoiceEventDto | null> {
+    return this.prisma.invoiceEvent
+      .findUnique({
+        where: {
+          invoiceId_eventId: {
+            invoiceId,
+            eventId,
+          },
         },
-      },
-    });
+      })
+      .then((event) => (event ? mapInvoiceEvent(event) : null));
   }
 
   createInvoiceEvent(
-    data: Prisma.InvoiceEventCreateInput,
-  ): Promise<InvoiceEvent> {
-    return this.prisma.invoiceEvent.create({ data });
+    data: CreateInvoiceEventRequestDto,
+  ): Promise<InvoiceEventDto> {
+    const prismaData: Prisma.InvoiceEventCreateInput = {
+      invoice: { connect: { id: data.invoiceId } },
+      event: { connect: { id: data.eventId } },
+    };
+    return this.prisma.invoiceEvent
+      .create({ data: prismaData })
+      .then(mapInvoiceEvent);
   }
 
   updateInvoiceEvent(
     invoiceId: string,
     eventId: string,
-    data: Prisma.InvoiceEventUpdateInput,
-  ): Promise<InvoiceEvent> {
-    return this.prisma.invoiceEvent.update({
-      where: {
-        invoiceId_eventId: {
-          invoiceId,
-          eventId,
+  ): Promise<InvoiceEventDto> {
+    return this.prisma.invoiceEvent
+      .update({
+        where: {
+          invoiceId_eventId: {
+            invoiceId,
+            eventId,
+          },
         },
-      },
-      data,
-    });
+        data: {},
+      })
+      .then(mapInvoiceEvent);
   }
 
   deleteInvoiceEvent(
     invoiceId: string,
     eventId: string,
-  ): Promise<InvoiceEvent> {
-    return this.prisma.invoiceEvent.delete({
-      where: {
-        invoiceId_eventId: {
-          invoiceId,
-          eventId,
+  ): Promise<InvoiceEventDto> {
+    return this.prisma.invoiceEvent
+      .delete({
+        where: {
+          invoiceId_eventId: {
+            invoiceId,
+            eventId,
+          },
         },
-      },
+      })
+      .then(mapInvoiceEvent);
+  }
+
+  listExpenses(): Promise<ExpenseDto[]> {
+    return this.prisma.expense.findMany().then((expenses) => {
+      return expenses.map(mapExpense);
     });
   }
 
-  listExpenses(): Promise<Expense[]> {
-    return this.prisma.expense.findMany();
+  getExpense(id: string): Promise<ExpenseDto | null> {
+    return this.prisma.expense
+      .findUnique({ where: { id } })
+      .then((expense) => (expense ? mapExpense(expense) : null));
   }
 
-  getExpense(id: string): Promise<Expense | null> {
-    return this.prisma.expense.findUnique({ where: { id } });
+  createExpense(data: CreateExpenseRequestDto): Promise<ExpenseDto> {
+    const prismaData: Prisma.ExpenseCreateInput = {
+      description: data.description,
+      amount: data.amount,
+      currency: data.currency,
+      date: new Date(data.date),
+      category: data.category,
+      shineId: data.shineId,
+      ...(data.projectId
+        ? { project: { connect: { id: data.projectId } } }
+        : {}),
+    };
+    return this.prisma.expense.create({ data: prismaData }).then(mapExpense);
   }
 
-  createExpense(data: Prisma.ExpenseCreateInput): Promise<Expense> {
-    return this.prisma.expense.create({ data });
+  updateExpense(
+    id: string,
+    data: UpdateExpenseRequestDto,
+  ): Promise<ExpenseDto> {
+    const prismaData: Prisma.ExpenseUpdateInput = {
+      description: data.description,
+      amount: data.amount,
+      currency: data.currency,
+      date: toDateValue(data.date),
+      category: data.category,
+      shineId: data.shineId,
+      ...(data.projectId === null
+        ? { project: { disconnect: true } }
+        : data.projectId
+          ? { project: { connect: { id: data.projectId } } }
+          : {}),
+    };
+    return this.prisma.expense
+      .update({ where: { id }, data: prismaData })
+      .then(mapExpense);
   }
 
-  updateExpense(id: string, data: Prisma.ExpenseUpdateInput): Promise<Expense> {
-    return this.prisma.expense.update({ where: { id }, data });
-  }
-
-  deleteExpense(id: string): Promise<Expense> {
-    return this.prisma.expense.delete({ where: { id } });
+  deleteExpense(id: string): Promise<ExpenseDto> {
+    return this.prisma.expense.delete({ where: { id } }).then(mapExpense);
   }
 }
